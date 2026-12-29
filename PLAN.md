@@ -30,7 +30,7 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 | Code home | github.com/the-ashraf/talfooz, public. Bitbucket (`bitbucket` remote) was first; its Free plan blocks file downloads |
 | Updates | The app updates itself: a button downloads the new `Talfooz.exe`, checks it, and a second click restarts into it. If that fails, it offers the download page |
 | Making a release | One command on the user's PC: `tool/release.ps1` |
-| First release | Movies, after the video library is updated |
+| First release | Movies, with the updated video library |
 | Quality | Scalable, optimized, secure, tested, in Git |
 
 ## Done
@@ -48,10 +48,8 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 2. Live TV.
 3. Series: seasons, episodes, next up.
 4. Mini player.
-5. Before the first release: update the 2023 mpv library that media_kit ships (candidate: the LGPL x86_64
-   build from zhongfly/mpv-winbuild, pinned by SHA-256). The user has not yet agreed to the download.
-6. Publish 0.1.0 and a small 0.1.1, and update between them on the user's laptop before friends get the link.
-7. Try `Talfooz.exe` on a PC without the Microsoft C++ runtime.
+5. Publish 0.1.0 and a small 0.1.1, and update between them on the user's laptop before friends get the link.
+6. Try `Talfooz.exe` on a PC without the Microsoft C++ runtime.
 
 ## Not tested
 
@@ -66,6 +64,11 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - On first start, Talfooz moves saved data from `%LOCALAPPDATA%\IptvPlayer` (`AppPaths.dataFolder`). If the old
   app is open, the old folder stays in use until the next start.
 - App icon: `assets/icon/talfooz.svg` is the source; `windows/runner/resources/app_icon.ico` is made from it.
+- `windows/mpv.cmake` replaces the 2023 mpv that media_kit ships with a fixed December 2026 build. The project that
+  makes it may delete old builds; if the download fails, choose a newer one there and run `tool/integration.ps1`.
+- The newer mpv runs `youtube-dl` when a stream is refused, and gives it the address with the login.
+  `MpvEngine` sets `ytdl=no`; keep that.
+- "Failed to create EGL surface" in the log is harmless. The 2023 mpv wrote it too.
 - Never quit with Flutter's `exitApplication`: it crashes this app (0xC000041D) and blocks an update for
   12 seconds. Use `closeAppWindow`.
 - The updater checks the SHA-256 that GitHub reports for the file. That catches damaged downloads, but not

@@ -223,5 +223,6 @@ void main() {
   testWidgets('the log has no login in it', (tester) async {
     expect(logText(), contains('stream_opened'));
     expect(logText(), isNot(contains('demo')));
+    expect(logText(), isNot(contains('ytdl')));
   });
 }

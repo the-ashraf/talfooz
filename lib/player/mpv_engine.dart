@@ -31,6 +31,8 @@ class MpvEngine implements VideoEngine {
       'network-timeout': '20',
       'cache-on-disk': 'no',
       'demuxer-readahead-secs': '60',
+      // Otherwise mpv gives refused addresses, with the login in them, to any youtube-dl on the PC.
+      'ytdl': 'no',
     }.entries) {
       await _native.setProperty(e.key, e.value);
     }
