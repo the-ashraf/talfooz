@@ -32,5 +32,6 @@ class AppPaths {
 
   final String root;
   String get logs => p.join(root, 'logs');
+  String get update => p.join(root, 'update');
   String get database => p.join(root, 'player.db');
 }

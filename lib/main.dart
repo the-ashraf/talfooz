@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 
@@ -7,6 +9,7 @@ import 'core/app_paths.dart';
 import 'core/database.dart';
 import 'core/redactor.dart';
 import 'core/secret_protector.dart';
+import 'core/updates.dart';
 import 'player/mpv_engine.dart';
 import 'profiles/profile_store.dart';
 
@@ -18,7 +21,7 @@ void main() {
   final paths = AppPaths.standard();
   final redactor = Redactor();
   final log = ActivityLog(paths.logs, redactor)..deleteOld();
-  log.add('app_started', {'version': '0.1.0'});
+  log.add('app_started', {'version': appVersion.isEmpty ? 'dev' : appVersion});
 
   final showError = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -34,8 +37,10 @@ void main() {
   };
 
   final database = AppDatabase.open(paths.database);
+  final updates = Updater(log, paths.update);
+  unawaited(updates.check());
   runApp(PlayerApp(services: Services(
     database: database, log: log, redactor: redactor,
     profiles: ProfileStore(database, WindowsSecretProtector(), redactor),
-    createEngine: MpvEngine.new)));
+    createEngine: MpvEngine.new, updates: updates)));
 }

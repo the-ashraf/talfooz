@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../core/updates.dart';
 import '../home/home_page.dart';
 import '../xtream/models.dart';
 import '../xtream/xtream_client.dart';
@@ -67,6 +68,8 @@ class _ProfilesPageState extends State<ProfilesPage> {
             () => _open(p), onRemove: () => _remove(p)),
         _tile('Add profile', 'Xtream Codes login', Icons.add, _add),
       ]),
+      const SizedBox(height: 24),
+      UpdateButton(updates: widget.services.updates),
     ]))));
 
   Widget _tile(String title, String subtitle, IconData icon, VoidCallback onTap,
