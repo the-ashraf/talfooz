@@ -4,12 +4,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
-import 'package:iptv_player/core/activity_log.dart';
-import 'package:iptv_player/core/database.dart';
-import 'package:iptv_player/core/redactor.dart';
-import 'package:iptv_player/core/secret_protector.dart';
-import 'package:iptv_player/player/video_engine.dart';
-import 'package:iptv_player/xtream/xtream_client.dart';
+import 'package:talfooz/core/activity_log.dart';
+import 'package:talfooz/core/database.dart';
+import 'package:talfooz/core/redactor.dart';
+import 'package:talfooz/core/secret_protector.dart';
+import 'package:talfooz/player/video_engine.dart';
+import 'package:talfooz/xtream/xtream_client.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 final login = XtreamLogin(Uri.parse('http://tv.test:8080'), 'alice99', 'p@ss/word');
@@ -17,7 +17,7 @@ final login = XtreamLogin(Uri.parse('http://tv.test:8080'), 'alice99', 'p@ss/wor
 AppDatabase memoryDatabase() => AppDatabase(sqlite3.openInMemory());
 
 class TestLog {
-  TestLog() : directory = Directory.systemTemp.createTempSync('iptv_log') {
+  TestLog() : directory = Directory.systemTemp.createTempSync('talfooz_log') {
     log = ActivityLog(directory.path, redactor);
   }
   final Directory directory;

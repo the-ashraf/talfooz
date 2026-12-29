@@ -1,6 +1,6 @@
-# IPTV Player: decisions, state and next steps
+# Talfooz: decisions, state and next steps
 
-Last updated 2026-12-29. Version 0.1.0.
+Last updated 2026-12-30. Version 0.1.0.
 
 ## What the user wants
 
@@ -12,6 +12,7 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 
 | Topic | Decision |
 |---|---|
+| Name | Talfooz. It was called IPTV Player until 2026-12-30 |
 | Use | Desk, mouse and keyboard, resizable window |
 | Profiles | One per IPTV login |
 | Home | Live, Movies, Series |
@@ -35,8 +36,7 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - Slow, dropped, stalled, refused and connection-limit streams are recognised and explained.
 - The user opened the app on 2026-12-29 and reported the volume and list-removal requests. Both are
   done and installed in `dist/`. They have not yet confirmed them.
-- 25 quick tests passed. The 8 real-app tests passed before the volume and list change; after it, only
-  the main playback test was rerun, and it passed.
+- After the rename, all 28 quick tests and all 8 real-app tests passed.
 
 ## Next
 
@@ -56,6 +56,8 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 
 - **Build with `tool/build.ps1`, not `flutter build` here.** This folder's path is too long for Microsoft's
   compiler, and Developer Mode is off. The script solves both.
+- On first start, Talfooz moves saved data from `%LOCALAPPDATA%\IptvPlayer` (`AppPaths.dataFolder`). If the old
+  app is open, the old folder stays in use until the next start.
 - The build waits until the user closes the app. Never close it for them.
 - media_kit passes on the server's error code only for the first movie, so the app asks the server itself
   (`XtreamClient.movieStatus`).
@@ -63,5 +65,5 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - A dropped connection looks like the movie finishing. `PlayerController` compares the position.
 - Remove logins from log text before shortening addresses; a password can contain `@`.
 - The user types their real login into the app only. Test with the fake server (`demo` / `demo`).
-- To look into a reported problem, read `%LOCALAPPDATA%\IptvPlayer\logs\activity-DATE.jsonl`
+- To look into a reported problem, read `%LOCALAPPDATA%\Talfooz\logs\activity-DATE.jsonl`
   around the time given and look for `problem_marked`, `stall`, `reconnect`, `gave_up` and `app_error`.

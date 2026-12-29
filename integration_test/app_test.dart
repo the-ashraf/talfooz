@@ -8,17 +8,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:iptv_player/app.dart';
-import 'package:iptv_player/core/activity_log.dart';
-import 'package:iptv_player/core/app_paths.dart';
-import 'package:iptv_player/core/database.dart';
-import 'package:iptv_player/core/redactor.dart';
-import 'package:iptv_player/core/secret_protector.dart';
-import 'package:iptv_player/player/mpv_engine.dart';
-import 'package:iptv_player/player/player_controller.dart';
-import 'package:iptv_player/player/player_page.dart';
-import 'package:iptv_player/player/stall_diagnosis.dart';
-import 'package:iptv_player/profiles/profile_store.dart';
+import 'package:talfooz/app.dart';
+import 'package:talfooz/core/activity_log.dart';
+import 'package:talfooz/core/app_paths.dart';
+import 'package:talfooz/core/database.dart';
+import 'package:talfooz/core/redactor.dart';
+import 'package:talfooz/core/secret_protector.dart';
+import 'package:talfooz/player/mpv_engine.dart';
+import 'package:talfooz/player/player_controller.dart';
+import 'package:talfooz/player/player_page.dart';
+import 'package:talfooz/player/stall_diagnosis.dart';
+import 'package:talfooz/profiles/profile_store.dart';
 import 'package:media_kit/media_kit.dart';
 
 const _shots = String.fromEnvironment('SHOTS');
@@ -33,7 +33,7 @@ void main() {
   late AppDatabase database;
   late Services services;
   setUpAll(() {
-    data = Directory.systemTemp.createTempSync('iptv_app_test');
+    data = Directory.systemTemp.createTempSync('talfooz_app_test');
     final paths = AppPaths(data.path);
     final redactor = Redactor();
     database = AppDatabase.open(paths.database);

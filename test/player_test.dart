@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iptv_player/core/redactor.dart';
-import 'package:iptv_player/movies/movie_store.dart';
-import 'package:iptv_player/player/player_controller.dart';
-import 'package:iptv_player/player/stall_diagnosis.dart';
-import 'package:iptv_player/player/video_engine.dart';
-import 'package:iptv_player/profiles/profile_store.dart';
-import 'package:iptv_player/xtream/models.dart';
+import 'package:talfooz/core/redactor.dart';
+import 'package:talfooz/movies/movie_store.dart';
+import 'package:talfooz/player/player_controller.dart';
+import 'package:talfooz/player/stall_diagnosis.dart';
+import 'package:talfooz/player/video_engine.dart';
+import 'package:talfooz/profiles/profile_store.dart';
+import 'package:talfooz/xtream/models.dart';
 
 import 'support.dart';
 import 'xtream_test.dart' show answering;

@@ -1,4 +1,4 @@
-# IPTV Player
+# Talfooz
 
 A Windows player for Xtream Codes subscriptions. Movies work; Live TV and Series come next.
 
@@ -25,9 +25,9 @@ The fake server is `127.0.0.1:8899`, with `demo` as both username and password. 
 
 ## Data on the PC
 
-`%LOCALAPPDATA%\IptvPlayer` holds `player.db` and `logs\activity-DATE.jsonl`.
+`%LOCALAPPDATA%\Talfooz` holds `player.db` and `logs\activity-DATE.jsonl`.
 Logins are encrypted for the current Windows user and removed from the logs.
-Logs are deleted after 14 days. Set `IPTV_DATA_DIR` to use another folder.
+Logs are deleted after 14 days. Set `TALFOOZ_DATA_DIR` to use another folder.
 
 ## Real-app tests
 

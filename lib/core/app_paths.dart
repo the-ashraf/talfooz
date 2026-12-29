@@ -8,13 +8,26 @@ class AppPaths {
     Directory(logs).createSync(recursive: true);
   }
 
-  /// `IPTV_DATA_DIR` lets tests use a separate folder.
+  /// `TALFOOZ_DATA_DIR` lets tests use a separate folder.
   factory AppPaths.standard() {
-    final override = Platform.environment['IPTV_DATA_DIR'];
+    final override = Platform.environment['TALFOOZ_DATA_DIR'];
     if (override != null && override.isNotEmpty) return AppPaths(override);
     final base = Platform.environment['LOCALAPPDATA'];
     if (base == null) throw StateError('LOCALAPPDATA is not set');
-    return AppPaths(p.join(base, 'IptvPlayer'));
+    return AppPaths(dataFolder(base));
+  }
+
+  /// Moves the data saved under the app's first name, IptvPlayer.
+  /// If Windows refuses, for example because the old app is open, it stays in use.
+  static String dataFolder(String base) {
+    final current = p.join(base, 'Talfooz');
+    final old = Directory(p.join(base, 'IptvPlayer'));
+    if (Directory(current).existsSync() || !old.existsSync()) return current;
+    try {
+      return old.renameSync(current).path;
+    } on FileSystemException {
+      return old.path;
+    }
   }
 
   final String root;

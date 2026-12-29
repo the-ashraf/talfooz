@@ -12,7 +12,7 @@ class MpvEngine implements VideoEngine {
 
   final _player = Player(
     configuration: const PlayerConfiguration(
-      title: 'IPTV Player',
+      title: 'Talfooz',
       bufferSize: 128 * 1024 * 1024,
       logLevel: MPVLogLevel.warn,
       // The default list also allows local files. A hostile playlist must not

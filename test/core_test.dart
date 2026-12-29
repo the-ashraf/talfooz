@@ -1,14 +1,44 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iptv_player/core/activity_log.dart';
-import 'package:iptv_player/core/redactor.dart';
-import 'package:iptv_player/core/secret_protector.dart';
-import 'package:iptv_player/profiles/profile_store.dart';
+import 'package:path/path.dart' as p;
+import 'package:talfooz/core/activity_log.dart';
+import 'package:talfooz/core/app_paths.dart';
+import 'package:talfooz/core/redactor.dart';
+import 'package:talfooz/core/secret_protector.dart';
+import 'package:talfooz/profiles/profile_store.dart';
 
 import 'support.dart';
 
 void main() {
+  group('data folder', () {
+    late Directory base;
+    setUp(() => base = Directory.systemTemp.createTempSync('talfooz_paths'));
+    tearDown(() => base.deleteSync(recursive: true));
+    File database(String folder) => File(p.join(base.path, folder, 'player.db'));
+
+    test('data saved under the old name moves to Talfooz', () {
+      database('IptvPlayer')..createSync(recursive: true)..writeAsStringSync('old');
+      expect(AppPaths.dataFolder(base.path), p.join(base.path, 'Talfooz'));
+      expect(database('Talfooz').readAsStringSync(), 'old');
+      expect(Directory(p.join(base.path, 'IptvPlayer')).existsSync(), isFalse);
+    });
+
+    test('existing Talfooz data is never replaced', () {
+      database('IptvPlayer')..createSync(recursive: true)..writeAsStringSync('old');
+      database('Talfooz')..createSync(recursive: true)..writeAsStringSync('new');
+      expect(AppPaths.dataFolder(base.path), p.join(base.path, 'Talfooz'));
+      expect(database('Talfooz').readAsStringSync(), 'new');
+      expect(database('IptvPlayer').readAsStringSync(), 'old');
+    });
+
+    test('the old folder stays in use while a file in it is open', () {
+      final open = (database('IptvPlayer')..createSync(recursive: true)).openSync();
+      addTearDown(open.closeSync);
+      expect(AppPaths.dataFolder(base.path), p.join(base.path, 'IptvPlayer'));
+    });
+  });
+
   test('logins never reach the log in any form', () {
     final t = TestLog();
     addTearDown(t.delete);

@@ -1,4 +1,4 @@
-# IPTV Player
+# Talfooz
 
 Read `PLAN.md` first: it has the user's decisions, the current state, next steps and known pitfalls.
 `README.md` has the commands and folder layout.

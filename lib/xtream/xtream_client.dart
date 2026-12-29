@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 
 import 'models.dart';
 
-const userAgent = 'IptvPlayer/0.1';
+const userAgent = 'Talfooz/0.1';
 
 /// A failure with a message that is safe and useful to show.
 class XtreamException implements Exception {

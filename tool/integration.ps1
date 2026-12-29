@@ -1,5 +1,5 @@
 # Runs the real app against the fake server. Needs tool/make_fixtures.ps1 once.
-param([string]$Name = '', [string]$BuildDir = (Join-Path $env:TEMP 'iptv_build'))
+param([string]$Name = '', [string]$BuildDir = (Join-Path $env:TEMP 'talfooz_build'))
 $source = Split-Path $PSScriptRoot -Parent
 $shots = Join-Path $source '.dev\shots'
 New-Item -ItemType Directory -Force $shots | Out-Null

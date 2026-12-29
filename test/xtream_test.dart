@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:iptv_player/movies/movie_store.dart';
-import 'package:iptv_player/profiles/profile_store.dart';
-import 'package:iptv_player/core/redactor.dart';
-import 'package:iptv_player/xtream/models.dart';
-import 'package:iptv_player/xtream/xtream_client.dart';
+import 'package:talfooz/movies/movie_store.dart';
+import 'package:talfooz/profiles/profile_store.dart';
+import 'package:talfooz/core/redactor.dart';
+import 'package:talfooz/xtream/models.dart';
+import 'package:talfooz/xtream/xtream_client.dart';
 
 import 'support.dart';
 

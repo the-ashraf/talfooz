@@ -1,4 +1,4 @@
-name: iptv_player
+name: talfooz
 description: "A Windows player for Xtream Codes subscriptions."
 publish_to: 'none'
 version: 0.1.0+1

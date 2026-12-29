@@ -1,7 +1,7 @@
 # Builds the Windows app and puts it in dist/.
 # - Builds in a short folder, because Microsoft's compiler fails on long paths.
 # - Links plugins with directory junctions, so Developer Mode isn't needed.
-param([string]$BuildDir = (Join-Path $env:TEMP 'iptv_build'), [switch]$PrepareOnly)
+param([string]$BuildDir = (Join-Path $env:TEMP 'talfooz_build'), [switch]$PrepareOnly)
 $ErrorActionPreference = 'Stop'
 $source = Split-Path $PSScriptRoot -Parent
 
@@ -32,13 +32,13 @@ try {
 
   Write-Host '[3/3] Copying the app to dist'
   # Windows locks the files of a running app. Wait for it; never close it.
-  $exe = "$source\dist\IPTV Player\iptv_player.exe"
-  while (Get-Process iptv_player -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
-    if (-not $told) { Write-Host 'Close IPTV Player to finish the update...'; $told = $true }
+  $exe = "$source\dist\Talfooz\talfooz.exe"
+  while (Get-Process talfooz -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
+    if (-not $told) { Write-Host 'Close Talfooz to finish the update...'; $told = $true }
     Start-Sleep 2
   }
-  robocopy "$BuildDir\build\windows\x64\runner\Release" "$source\dist\IPTV Player" /MIR /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
+  robocopy "$BuildDir\build\windows\x64\runner\Release" "$source\dist\Talfooz" /MIR /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
   if ($LASTEXITCODE -ge 8) { throw 'Could not copy the app' }
-  Write-Host "Done: $source\dist\IPTV Player\iptv_player.exe"
+  Write-Host "Done: $source\dist\Talfooz\talfooz.exe"
 } finally { Pop-Location }
 exit 0
