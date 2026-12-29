@@ -40,16 +40,21 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - Slow, dropped, stalled, refused and connection-limit streams are recognised and explained.
 - The user opened the app on 2026-12-29 and reported the volume and list-removal requests. Both are
   done and installed in `dist/`. They have not yet confirmed them.
+- Version 0.1.0 (Movies) was published on GitHub on 2026-12-30. The download matches the file built here.
+- The app has its own icon, runs from one `Talfooz.exe`, and updates itself.
 - After the rename, all 28 quick tests and all 8 real-app tests passed.
 
 ## Next
 
-1. Ask how Movies works with the real provider, and whether its movie info is good enough (TMDB).
-2. Live TV.
-3. Series: seasons, episodes, next up.
-4. Mini player.
-5. Publish 0.1.0 and a small 0.1.1, and update between them on the user's laptop before friends get the link.
-6. Try `Talfooz.exe` on a PC without the Microsoft C++ runtime.
+1. Version 0.1.1: the user has a few edits in mind. Ask for them first. Then raise `version` in `pubspec.yaml`,
+   run the checks, commit, push, run `tool/release.ps1`, and give the user the upload page and the text to paste.
+   The user uploads and publishes; then compare the GitHub download with the local file.
+2. The user installs 0.1.0 from GitHub on their laptop and updates it to 0.1.1. This is the first update from
+   real GitHub and the first run on another PC. Friends get the link only after it works.
+3. Ask how Movies works with the real provider, and whether its movie info is good enough (TMDB).
+4. Live TV.
+5. Series: seasons, episodes, next up.
+6. Mini player.
 
 ## Not tested
 
