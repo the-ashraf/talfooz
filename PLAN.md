@@ -26,7 +26,11 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 | Volume | Remembered for all movies and profiles |
 | Lists | Continue watching and Favorites: remove one, or Remove all with confirmation |
 | Technology | Flutter with media_kit (mpv). Rust was considered; the user went ahead with Flutter |
-| Sharing | One `Setup.exe` for their laptop and maybe friends. It must contain no login or logs |
+| Sharing | One `Talfooz.exe` per version on GitHub Releases, for friends. No installing. It must contain no login or logs |
+| Code home | github.com/the-ashraf/talfooz, public. Bitbucket (`bitbucket` remote) was first; its Free plan blocks file downloads |
+| Updates | The app updates itself: a button downloads the new `Talfooz.exe`, checks it, and a second click restarts into it. If that fails, it offers the download page |
+| Making a release | One command on the user's PC: `tool/release.ps1` |
+| First release | Movies, after the video library is updated |
 | Quality | Scalable, optimized, secure, tested, in Git |
 
 ## Done
@@ -44,13 +48,16 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 2. Live TV.
 3. Series: seasons, episodes, next up.
 4. Mini player.
-5. Update the 2023 mpv library that media_kit ships, before sharing the app.
-6. Installer. Check it on a PC without the Microsoft C++ runtime.
+5. Before the first release: update the 2023 mpv library that media_kit ships (candidate: the LGPL x86_64
+   build from zhongfly/mpv-winbuild, pinned by SHA-256). The user has not yet agreed to the download.
+6. Publish 0.1.0 and a small 0.1.1, and update between them on the user's laptop before friends get the link.
+7. Try `Talfooz.exe` on a PC without the Microsoft C++ runtime.
 
 ## Not tested
 
 - Switching audio and subtitle tracks (the test movie has one audio track and no subtitles).
 - Any PC other than this one.
+- Updating from a real GitHub release (`tool/update_test.ps1` does a real update, from a local server).
 
 ## Things learned the hard way
 
@@ -58,6 +65,13 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
   compiler, and Developer Mode is off. The script solves both.
 - On first start, Talfooz moves saved data from `%LOCALAPPDATA%\IptvPlayer` (`AppPaths.dataFolder`). If the old
   app is open, the old folder stays in use until the next start.
+- App icon: `assets/icon/talfooz.svg` is the source; `windows/runner/resources/app_icon.ico` is made from it.
+- Never quit with Flutter's `exitApplication`: it crashes this app (0xC000041D) and blocks an update for
+  12 seconds. Use `closeAppWindow`.
+- The updater checks the SHA-256 that GitHub reports for the file. That catches damaged downloads, but not
+  someone who gets into the GitHub account, so that account needs two-factor sign-in.
+- `Talfooz.exe` unpacks to `%LOCALAPPDATA%\TalfoozApp\app`. Keep that apart from the data folder
+  `%LOCALAPPDATA%\Talfooz`: creating the data folder early would stop the move from `IptvPlayer`.
 - The build waits until the user closes the app. Never close it for them.
 - media_kit passes on the server's error code only for the first movie, so the app asks the server itself
   (`XtreamClient.movieStatus`).

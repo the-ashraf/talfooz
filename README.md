@@ -7,6 +7,7 @@ A Windows player for Xtream Codes subscriptions. Movies work; Live TV and Series
 | Task | Command |
 |---|---|
 | Build the app into `dist/` | `powershell -ExecutionPolicy Bypass -File tool/build.ps1` |
+| Make `Talfooz.exe` for a release | `powershell -ExecutionPolicy Bypass -File tool/release.ps1` |
 | Run the tests | `flutter test` |
 | Make test media (once) | `powershell -ExecutionPolicy Bypass -File tool/make_fixtures.ps1` |
 | Start the fake IPTV server | `dart run tool/fake_server.dart` |
@@ -22,6 +23,20 @@ The fake server is `127.0.0.1:8899`, with `demo` as both username and password. 
 | `lib/xtream` | Talking to the IPTV server |
 | `lib/profiles`, `lib/home`, `lib/movies` | Screens and their logic |
 | `lib/player` | Playback. `video_engine.dart` is the only link to the video package |
+
+## Releasing a version
+
+1. Raise `version` in `pubspec.yaml` and commit.
+2. Run `tool/release.ps1`. It checks, tests, builds and makes `dist/release/vVERSION/Talfooz.exe`.
+   Add `-Trial` to try the exe without the release rules.
+3. Push, then upload both files on the GitHub page it prints. The tag must be `vVERSION`.
+
+`Talfooz.exe` holds the whole app. It unpacks itself once per version to `%LOCALAPPDATA%\TalfoozApp`
+and starts from there. The app looks for a newer GitHub release each time it starts
+and can update itself. The uploaded file must be named `Talfooz.exe`, or updating stops working.
+
+After changing the updater or `tool/launcher`, run `tool/release.ps1 -Trial` and then `tool/update_test.ps1`,
+which updates a real app from a local server.
 
 ## Data on the PC
 
