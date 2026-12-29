@@ -62,6 +62,10 @@ class MpvEngine implements VideoEngine {
   @override
   Future<void> setVolume(double percent) => _player.setVolume(percent);
 
+  /// What the player itself reports, for tests.
+  Future<double?> actualVolume() async =>
+      double.tryParse(await _native.getProperty('volume'));
+
   static String _label(String id, String? title, String? language) {
     final parts = [title, language?.toUpperCase()].nonNulls.where((t) => t.isNotEmpty);
     return parts.isEmpty ? 'Track $id' : parts.join(' - ');

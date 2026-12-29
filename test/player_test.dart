@@ -106,6 +106,19 @@ void main() {
     expect(player.stats.bytesPerSecond, 0);
   });
 
+  test('the volume is remembered for the next movie', () async {
+    expect(engine.volumes, [100]);
+    player..setVolume(60)..setVolume(35)..leaving();
+    final next = FakeEngine();
+    final second = PlayerController(engine: next, store: store, log: log.log,
+        movie: movie, client: answering({}));
+    await second.begin();
+    expect(second.volume, 35);
+    expect(next.volumes, [35]);
+    expect(next.opens, hasLength(1));
+    second.dispose();
+  });
+
   test('closing saves the place and stops the video', () {
     player.dispose();
     expect(engine.disposed, isTrue);

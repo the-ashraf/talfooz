@@ -68,6 +68,28 @@ class _MoviesPageState extends State<MoviesPage> {
     if (mounted) _movies.playbackEnded();
   }
 
+  Future<void> _removeAll() async {
+    final favorites = _movies.folder.id == MoviesController.favorites.id;
+    final count = _movies.folderSize;
+    final movies = count == 1 ? '1 movie' : '$count movies';
+    final yes = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text('Remove all from ${_movies.folder.name}?'),
+      content: Text(favorites
+          ? 'This removes $movies from your favorites. Resume points are kept.'
+          : 'This removes $movies and forgets where you stopped. Favorites are kept.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove all')),
+      ]));
+    if (yes == true && mounted) _movies.removeAllFromFolder();
+  }
+
+  Widget _removeButton(Movie movie) => IconButton(
+    tooltip: 'Remove from ${_movies.folder.name}',
+    icon: const Icon(Icons.close, size: 18),
+    style: IconButton.styleFrom(backgroundColor: Colors.black87),
+    onPressed: () => _movies.removeFromFolder(movie));
+
   void _mark() {
     widget.services.log.add('problem_marked', {'screen': 'movies',
       'folder': _movies.folder.name, 'selected': _movies.selected?.name, 'error': _movies.error});
@@ -126,6 +148,9 @@ class _MoviesPageState extends State<MoviesPage> {
         hintText: 'Search in ${_movies.folder.name}', border: const OutlineInputBorder()))),
     const SizedBox(width: 12),
     Text('${_movies.movies.length}'),
+    if (_movies.canRemove && _movies.folderSize > 0) TextButton.icon(
+        onPressed: _removeAll, icon: const Icon(Icons.delete_outline, size: 18),
+        label: const Text('Remove all')),
     PopupMenuButton<MovieSort>(tooltip: 'Sort', icon: const Icon(Icons.sort),
       initialValue: _movies.sort,
       onSelected: (s) { _toTop(); _movies.sortBy(s); },
@@ -169,7 +194,12 @@ class _MoviesPageState extends State<MoviesPage> {
     ]);
   }
 
-  Widget _card(Movie movie) => Material(
+  Widget _card(Movie movie) => Stack(children: [
+    Positioned.fill(child: _cardBody(movie)),
+    if (_movies.canRemove) Positioned(top: 8, right: 8, child: _removeButton(movie)),
+  ]);
+
+  Widget _cardBody(Movie movie) => Material(
     color: movie.id == _movies.selected?.id
         ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.3) : Colors.transparent,
     borderRadius: BorderRadius.circular(8), clipBehavior: Clip.antiAlias,
@@ -185,7 +215,10 @@ class _MoviesPageState extends State<MoviesPage> {
   Widget _row(Movie movie) => Material(type: MaterialType.transparency, child: ListTile(
     leading: SizedBox(width: 38, height: 56, child: Poster(url: movie.poster, width: 38)),
     title: Text(movie.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-    trailing: movie.rating == null ? null : Text(movie.rating!.toStringAsFixed(1)),
+    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+      if (movie.rating case final rating?) Text(rating.toStringAsFixed(1)),
+      if (_movies.canRemove) ...[const SizedBox(width: 8), _removeButton(movie)],
+    ]),
     selected: movie.id == _movies.selected?.id,
     onTap: () => unawaited(_movies.select(movie))));
 }

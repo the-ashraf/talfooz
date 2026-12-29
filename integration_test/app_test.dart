@@ -128,6 +128,7 @@ void main() {
     expect(player.stats.width, 1280);
     expect(player.engine.audioTracks, isNotEmpty);
     await shot(tester, '3-player');
+    player.setVolume(35);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.pump(const Duration(seconds: 1));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -140,6 +141,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     player = tester.widget<PlayerPageProbe>(find.byType(PlayerPageProbe)).player;
     await until(tester, 'resumed', () => moving(const Duration(seconds: 122)));
+    expect(player.volume, 35);
+    expect(await (player.engine as MpvEngine).actualVolume(), 35);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Continue watching'));
+    await until(tester, 'remove', () => shows(find.byTooltip('Remove from Continue watching')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await shot(tester, '9-continue');
   });
 
   testWidgets('the picture follows a skip', (tester) async {

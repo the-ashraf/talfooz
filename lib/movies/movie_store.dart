@@ -72,6 +72,20 @@ class MovieStore {
     'DELETE FROM progress WHERE profile_id = ? AND movie_id = ?',
     [profileId, movieId]);
 
+  void clearAllProgress() => _database.db.execute(
+    'DELETE FROM progress WHERE profile_id = ?', [profileId]);
+
+  void clearFavorites() => _database.db.execute(
+    'DELETE FROM favorites WHERE profile_id = ?', [profileId]);
+
+  /// The last volume used, shared by every movie and profile on this PC.
+  double get volume {
+    final saved = double.tryParse(_database.setting('volume') ?? '');
+    return saved == null || !saved.isFinite ? 100 : saved.clamp(0, 100);
+  }
+
+  set volume(double value) => _database.setSetting('volume', '$value');
+
   /// Returns saved text; [anyAge] is used when the server can't be reached.
   String? cached(String key, {bool anyAge = false}) {
     final rows = _database.db.select(

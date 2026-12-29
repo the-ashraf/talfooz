@@ -196,6 +196,37 @@ class MoviesController extends ChangeNotifier {
     _refreshLocalFolder();
   }
 
+  /// Favorites and Continue watching can be edited; provider folders can't.
+  bool get canRemove => folder.id == favorites.id || folder.id == continueWatching.id;
+
+  /// Everything in the open folder, including movies hidden by a search.
+  int get folderSize => _loaded.length;
+
+  void removeFromFolder(Movie movie) {
+    if (folder.id == favorites.id) {
+      store.setFavorite(movie, false);
+    } else if (folder.id == continueWatching.id) {
+      store.clearProgress(movie.id);
+    } else {
+      return;
+    }
+    log.add('removed', {'from': folder.name, 'id': movie.id, 'title': movie.name});
+    _refreshLocalFolder();
+  }
+
+  void removeAllFromFolder() {
+    final count = _loaded.length;
+    if (folder.id == favorites.id) {
+      store.clearFavorites();
+    } else if (folder.id == continueWatching.id) {
+      store.clearAllProgress();
+    } else {
+      return;
+    }
+    log.add('removed_all', {'from': folder.name, 'count': count});
+    _refreshLocalFolder();
+  }
+
   /// Call after playback, because the resume point has changed.
   void playbackEnded() => _refreshLocalFolder();
 

@@ -40,13 +40,13 @@ class PlayerController extends ChangeNotifier {
   bool failed = false;
   bool showStats = false;
   bool fullscreen = false;
-  double volume = 100;
+  late double volume = store.volume;
   int reconnects = 0;
   StreamStats stats = const StreamStats();
   Diagnosis diagnosis = Diagnosis.fine;
 
   final _subscriptions = <StreamSubscription<Object?>>[];
-  Timer? _ticker, _skipTimer, _retryTimer;
+  Timer? _ticker, _skipTimer, _retryTimer, _volumeTimer;
   Duration? _target;
   DateTime? _targetSet;
   Stopwatch? _waiting;
@@ -79,6 +79,9 @@ class PlayerController extends ChangeNotifier {
     ]);
     _ticker = Timer.periodic(tickEvery, (_) => _tick());
     log.add('play', {'id': movie.id, 'title': movie.name, 'from_seconds': start.inSeconds});
+    // Set before opening, so the movie never starts at full volume.
+    await engine.setVolume(volume);
+    if (_closed) return;
     await _open(start);
   }
 
@@ -289,7 +292,17 @@ class PlayerController extends ChangeNotifier {
   void setVolume(double value) {
     volume = value.clamp(0, 100);
     unawaited(engine.setVolume(volume));
+    // Dragging the slider sends many values; save only where it stops.
+    _volumeTimer?.cancel();
+    _volumeTimer = Timer(const Duration(milliseconds: 400), _saveVolume);
     _notify();
+  }
+
+  void _saveVolume() {
+    _volumeTimer?.cancel();
+    _volumeTimer = null;
+    store.volume = volume;
+    log.add('volume', {'percent': volume.round()});
   }
 
   void toggleStats() {
@@ -323,6 +336,7 @@ class PlayerController extends ChangeNotifier {
 
   /// Called when leaving starts, before the closing animation ends.
   void leaving() {
+    if (_volumeTimer != null) _saveVolume();
     if (_opened) _save();
     unawaited(engine.setPlaying(false));
   }
@@ -337,6 +351,7 @@ class PlayerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_volumeTimer != null) _saveVolume();
     if (_opened) _save();
     log.add('player_closed', {'at_seconds': shownPosition.inSeconds});
     _closed = true;

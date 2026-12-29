@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:iptv_player/app.dart';
+import 'package:iptv_player/movies/movie_store.dart';
 import 'package:iptv_player/movies/movies_page.dart';
 import 'package:iptv_player/profiles/profile_store.dart';
+import 'package:iptv_player/xtream/models.dart';
 import 'package:iptv_player/xtream/xtream_client.dart';
 
 import 'support.dart';
@@ -82,4 +84,57 @@ void main() {
       expect(find.text('Resume 15:00'), findsOneWidget);
     });
   }
+
+  testWidgets('movies can be removed one by one or all at once', (tester) async {
+    tester.view..physicalSize = const Size(1000, 560)..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final log = TestLog();
+    addTearDown(log.delete);
+    final db = memoryDatabase();
+    final profiles = ProfileStore(db, PlainProtector(), log.redactor);
+    final id = profiles.add('A', login).id;
+    final other = MovieStore(db, profiles.add('B', login).id);
+    final store = MovieStore(db, id);
+    for (var i = 1; i <= 3; i++) {
+      final movie = Movie(id: i, name: 'Saved $i', extension: 'mkv');
+      for (final s in [store, other]) {
+        s..setFavorite(movie, true)
+          ..saveProgress(movie, const Duration(minutes: 5), const Duration(hours: 1));
+      }
+    }
+    await tester.pumpWidget(MaterialApp(home: MoviesPage(client: client, profileId: id,
+      services: Services(database: db, log: log.log, redactor: log.redactor,
+          profiles: profiles, createEngine: FakeEngine.new))));
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await tester.pump();
+    }
+    expect(find.text('Remove all'), findsNothing); // Not for provider folders.
+
+    for (final folder in ['Continue watching', 'Favorites']) {
+      await tester.tap(find.text(folder));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove from $folder').first);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
+      await tester.tap(find.byTooltip('List'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
+      await tester.tap(find.byTooltip('Grid'));
+
+      await tester.tap(find.text('Remove all'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
+      await tester.tap(find.text('Remove all'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing here yet.'), findsOneWidget);
+      if (folder == 'Continue watching') expect(store.favorites(), hasLength(3));
+    }
+    expect(other.favorites(), hasLength(3)); // Other profiles are untouched.
+    expect(other.inProgress(), hasLength(3));
+  });
 }

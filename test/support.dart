@@ -48,6 +48,7 @@ class FakeEngine implements VideoEngine {
   final texts = StreamController<String>.broadcast(sync: true);
   final opens = <Duration>[];
   final seeks = <Duration>[];
+  final volumes = <double>[];
   StreamStats current = const StreamStats(bytesPerSecond: 100000, bufferedSeconds: 10);
   bool disposed = false;
 
@@ -72,7 +73,7 @@ class FakeEngine implements VideoEngine {
   @override
   Future<void> seek(Duration position) async => seeks.add(position);
   @override
-  Future<void> setVolume(double percent) async {}
+  Future<void> setVolume(double percent) async => volumes.add(percent);
   @override
   Future<void> selectAudio(String id) async {}
   @override
