@@ -31,7 +31,13 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'The build failed' }
 
   Write-Host '[3/3] Copying the app to dist'
-  robocopy "$BuildDir\build\windows\x64\runner\Release" "$source\dist\IPTV Player" /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+  # Windows locks the files of a running app. Wait for it; never close it.
+  $exe = "$source\dist\IPTV Player\iptv_player.exe"
+  while (Get-Process iptv_player -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
+    if (-not $told) { Write-Host 'Close IPTV Player to finish the update...'; $told = $true }
+    Start-Sleep 2
+  }
+  robocopy "$BuildDir\build\windows\x64\runner\Release" "$source\dist\IPTV Player" /MIR /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
   if ($LASTEXITCODE -ge 8) { throw 'Could not copy the app' }
   Write-Host "Done: $source\dist\IPTV Player\iptv_player.exe"
 } finally { Pop-Location }
