@@ -69,6 +69,8 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - The newer mpv runs `youtube-dl` when a stream is refused, and gives it the address with the login.
   `MpvEngine` sets `ytdl=no`; keep that.
 - "Failed to create EGL surface" in the log is harmless. The 2023 mpv wrote it too.
+- The app records the path it was built in, so the build folder is `C:\talfooz_build`, not one under the user's name.
+  `tool/release.ps1` stops if a file contains the path of the user folder.
 - Never quit with Flutter's `exitApplication`: it crashes this app (0xC000041D) and blocks an update for
   12 seconds. Use `closeAppWindow`.
 - The updater checks the SHA-256 that GitHub reports for the file. That catches damaged downloads, but not

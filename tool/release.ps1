@@ -50,6 +50,19 @@ try {
   if (-not $crt) { throw 'The Microsoft C++ files were not found' }
   foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.FullName)\$dll" "$work\app" }
 
+  # Friends get these files, so they must not show whose PC made them.
+  $latin = [Text.Encoding]::GetEncoding(28591)
+  foreach ($file in Get-ChildItem "$work\app" -Recurse -File) {
+    $text = $latin.GetString([IO.File]::ReadAllBytes($file.FullName))
+    foreach ($path in $env:USERPROFILE, ($env:USERPROFILE -replace '\\', '/')) {
+      foreach ($form in $path, $latin.GetString([Text.Encoding]::Unicode.GetBytes($path))) {
+        if ($text.IndexOf($form, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+          throw "$($file.Name) contains the path of your user folder"
+        }
+      }
+    }
+  }
+
   Write-Host '== Packing (takes a minute)'
   $list = @('.Set CabinetNameTemplate=app.cab', ".Set DiskDirectoryTemplate=$work", '.Set MaxDiskSize=0',
     '.Set Cabinet=on', '.Set Compress=on', '.Set CompressionType=LZX', '.Set CompressionMemory=21',

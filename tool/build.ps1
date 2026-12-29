@@ -1,8 +1,9 @@
 # Builds the Windows app and puts it in dist/.
 # - Builds in a short folder, because Microsoft's compiler fails on long paths.
+#   The app records this path, so it must not contain anyone's name.
 # - Gives the app the version number from pubspec.yaml.
 # - Links plugins with directory junctions, so Developer Mode isn't needed.
-param([string]$BuildDir = (Join-Path $env:TEMP 'talfooz_build'), [switch]$PrepareOnly, [string]$Output = '', [string]$UpdateTestServer = '')
+param([string]$BuildDir = "$env:SystemDrive\talfooz_build", [switch]$PrepareOnly, [string]$Output = '', [string]$UpdateTestServer = '')
 $ErrorActionPreference = 'Stop'
 $source = Split-Path $PSScriptRoot -Parent
 if (-not $Output) { $Output = Join-Path $source 'dist\Talfooz' }
