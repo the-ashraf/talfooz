@@ -46,14 +46,13 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - The app has its own icon, runs from one `Talfooz.exe`, and updates itself.
 - Version 0.1.1: original movie numbers, movie list at the right edge of the player, wheel volume, first movie
   selected in each folder, recovery from skips the server never answers, no false error 416.
+  Published on 2026-12-30. The user's desktop PC updated itself from 0.1.0 to 0.1.1 from GitHub.
 - After the rename, all 28 quick tests and all 8 real-app tests passed.
 
 ## Next
 
-1. The user uploads and publishes 0.1.1 (`tool/release.ps1` prints the page). Then compare the GitHub download
-   with the local file.
-2. The user installs 0.1.0 from GitHub on their desktop PC (the code is on the laptop) and updates it to 0.1.1. This is the first update from
-   real GitHub and the first run on another PC. Friends get the link only after it works.
+1. Friends can get the link: https://github.com/the-ashraf/talfooz/releases/latest
+2. Ask how 0.1.1 works with the real provider: skipping, movie numbers, the list at the right edge.
 3. Ask how Movies works with the real provider, and whether its movie info is good enough (TMDB).
 4. Live TV.
 5. Series: seasons, episodes, next up.
@@ -62,8 +61,7 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 ## Not tested
 
 - Switching audio and subtitle tracks (the test movie has one audio track and no subtitles).
-- Any PC other than this one.
-- Updating from a real GitHub release (`tool/update_test.ps1` does a real update, from a local server).
+- A PC that is not the user's.
 
 ## Things learned the hard way
 
@@ -81,6 +79,10 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
   `tool/release.ps1` stops if a file contains the path of the user folder.
 - Never quit with Flutter's `exitApplication`: it crashes this app (0xC000041D) and blocks an update for
   12 seconds. Use `closeAppWindow`.
+- `dist/release/` has one folder per version with the same file names. The 0.1.0 file was once uploaded as 0.1.1,
+  and the app then offered the update forever. After each upload, compare GitHub's `digest` with the local file.
+- After files on a release are replaced, GitHub can describe the old ones for about a minute. Updating then fails
+  the checksum; reopening the app later works.
 - The updater checks the SHA-256 that GitHub reports for the file. That catches damaged downloads, but not
   someone who gets into the GitHub account, so that account needs two-factor sign-in.
 - `Talfooz.exe` unpacks to `%LOCALAPPDATA%\TalfoozApp\app`. Keep that apart from the data folder
