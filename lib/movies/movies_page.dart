@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -32,6 +33,10 @@ class _MoviesPageState extends State<MoviesPage> {
   final _scroll = ScrollController();
   Timer? _typing;
 
+  static const _cardHeight = 268.0;
+  static const _cardGap = 10.0;
+  int? _columns;
+
   @override
   void initState() {
     super.initState();
@@ -49,6 +54,27 @@ class _MoviesPageState extends State<MoviesPage> {
 
   void _toTop() {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// Another column count moves every movie to another row. Keeps the selected movie
+  /// where it was on screen, or the first visible movie if the selected one is scrolled away.
+  void _keepPlace(int columns, double height) {
+    final old = _columns;
+    _columns = columns;
+    if (old == null || old == columns || !_scroll.hasClients) return;
+    const row = _cardHeight + _cardGap;
+    final position = _scroll.position;
+    final movies = _movies.movies;
+    double top(int index) => index ~/ old * row - position.pixels;
+    var anchor = movies.indexWhere((m) => m.id == _movies.selected?.id);
+    if (anchor < 0 || top(anchor) <= -_cardHeight || top(anchor) >= position.viewportDimension) {
+      anchor = position.pixels ~/ row * old;
+    }
+    final y = top(anchor).clamp(0.0, math.max(0.0, height - _cardHeight));
+    // The bottom padding is 12 and the last row has no gap after it.
+    final end = (movies.length / columns).ceil() * row - _cardGap + 12 - height;
+    // Not jumpTo: this runs during layout, just before the grid reads the new position.
+    position.correctPixels((anchor ~/ columns * row - y).clamp(0.0, math.max(0.0, end)));
   }
 
   void _open(Category folder, {bool refresh = false}) {
@@ -187,12 +213,18 @@ class _MoviesPageState extends State<MoviesPage> {
       return Center(child: Text(_movies.query.isEmpty
           ? 'Nothing here yet.' : 'No movies match "${_movies.query}".'));
     }
+    if (!_movies.gridView) _columns = null;
     final list = _movies.gridView
-      ? GridView.builder(
-          controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 165, mainAxisExtent: 268, crossAxisSpacing: 10, mainAxisSpacing: 10),
-          itemCount: movies.length, itemBuilder: (_, i) => _card(movies[i]))
+      ? LayoutBuilder(builder: (_, box) {
+          final columns = math.max(1, ((box.maxWidth - 24) / (165 + _cardGap)).ceil());
+          _keepPlace(columns, box.maxHeight);
+          return GridView.builder(
+            controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns, mainAxisExtent: _cardHeight,
+              crossAxisSpacing: _cardGap, mainAxisSpacing: _cardGap),
+            itemCount: movies.length, itemBuilder: (_, i) => _card(movies[i]));
+        })
       : ListView.builder(
           controller: _scroll, itemExtent: 68, itemCount: movies.length,
           itemBuilder: (_, i) => _row(movies[i]));

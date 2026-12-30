@@ -149,6 +149,71 @@ void main() {
     });
   }
 
+  testWidgets('resizing the window keeps the place in the grid', (tester) async {
+    const small = Size(1000, 560), large = Size(1920, 1040);
+    tester.view..physicalSize = small..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final log = TestLog();
+    addTearDown(log.delete);
+    final db = memoryDatabase();
+    final profiles = ProfileStore(db, PlainProtector(), log.redactor);
+    final many = XtreamClient(login, client: MockClient((request) async =>
+      http.Response(jsonEncode(switch (request.url.queryParameters['action']) {
+        'get_vod_categories' => [{'category_id': '1', 'category_name': 'Drama'}],
+        'get_vod_streams' => [for (var i = 1; i <= 1000; i++) {'stream_id': i, 'name': 'Film $i'}],
+        _ => {'info': {'plot': 'A quiet story.'}},
+      }), 200)));
+    await tester.pumpWidget(MaterialApp(home: MoviesPage(client: many,
+      profileId: profiles.add('A', login).id, services: Services(database: db, log: log.log,
+          redactor: log.redactor, profiles: profiles, createEngine: FakeEngine.new))));
+    await loaded(tester);
+
+    final grid = find.byType(GridView);
+    Finder card(int i) => find.descendant(of: grid, matching: find.text('Film $i'));
+    Future<void> resize(Size size) async {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    ScrollController scroll() => tester.widget<GridView>(grid).controller!;
+
+    // The first movie is selected but scrolled away: the visible movies stay.
+    await tester.scrollUntilVisible(card(500), 1000,
+        scrollable: find.descendant(of: grid, matching: find.byType(Scrollable)));
+    await tester.pumpAndSettle();
+    final row = scroll().offset ~/ 278;
+    final columns = (tester.widget<GridView>(grid).gridDelegate
+        as SliverGridDelegateWithFixedCrossAxisCount).crossAxisCount;
+    await resize(large);
+    expect(card(row * columns + 1).hitTestable(), findsOneWidget);
+    await resize(small);
+
+    await tester.scrollUntilVisible(card(500), 100,
+        scrollable: find.descendant(of: grid, matching: find.byType(Scrollable)));
+    await tester.ensureVisible(card(500));
+    await tester.pumpAndSettle();
+    await tester.tap(card(500));
+    await loaded(tester);
+    final before = scroll().offset;
+    await resize(large);
+    expect(card(500).hitTestable(), findsOneWidget);
+    await resize(small);
+    expect(card(500).hitTestable(), findsOneWidget);
+    expect(scroll().offset, closeTo(before, 268));
+
+    // At the end of the list, and through a slow drag of the window edge.
+    scroll().jumpTo(scroll().position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(card(1000));
+    await loaded(tester);
+    for (var width = 1000.0; width <= 1900; width += 90) {
+      await resize(Size(width, 700));
+      expect(card(1000).hitTestable(), findsOneWidget);
+    }
+    await resize(small);
+    expect(card(1000).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('movies can be removed one by one or all at once', (tester) async {
     tester.view..physicalSize = const Size(1000, 560)..devicePixelRatio = 1;
     addTearDown(tester.view.reset);

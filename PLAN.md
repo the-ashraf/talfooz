@@ -1,6 +1,6 @@
 # Talfooz: decisions, state and next steps
 
-Last updated 2026-12-30. Version 0.1.2.
+Last updated 2026-12-30. Version 0.1.3.
 
 ## What the user wants
 
@@ -50,12 +50,14 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
   Published on 2026-12-30. The user's desktop PC updated itself from 0.1.0 to 0.1.1 from GitHub.
 - Version 0.1.2: a short info box when a movie opens, a small buffer until the viewer settles, the server's number
   small after the name, a button to copy the name, and the app version on screen.
+- Version 0.1.3: the movie grid keeps its place when the window size changes. Before, it kept the scroll
+  distance, so another number of columns showed other movies.
 - After the rename, all 28 quick tests and all 8 real-app tests passed.
 
 ## Next
 
 1. Friends can get the link: https://github.com/the-ashraf/talfooz/releases/latest
-2. Ask how 0.1.2 works with the real provider: skipping, movie numbers, the list at the right edge.
+2. Ask how 0.1.3 works with the real provider: Maximize and Restore, skipping, movie numbers, the list at the right edge.
 3. Ask how Movies works with the real provider, and whether its movie info is good enough (TMDB).
 4. Live TV.
 5. Series: seasons, episodes, next up.
