@@ -57,6 +57,9 @@ class MpvEngine implements VideoEngine {
   }
 
   @override
+  Future<void> stop() => _player.stop();
+
+  @override
   Future<void> setPlaying(bool playing) =>
       playing ? _player.play() : _player.pause();
   @override

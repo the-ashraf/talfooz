@@ -1,6 +1,6 @@
 # Talfooz: decisions, state and next steps
 
-Last updated 2026-12-30. Version 0.1.0.
+Last updated 2026-12-30. Version 0.1.1.
 
 ## What the user wants
 
@@ -17,13 +17,15 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 | Profiles | One per IPTV login |
 | Home | Live, Movies, Series |
 | Browsing | Folder sidebar, grid/list toggle |
-| Movie info | Side panel beside the grid |
+| Movie info | Side panel beside the grid. Opening a folder selects its first movie |
 | Live TV | Small preview beside the channel list with now/next; double-click for fullscreen |
 | Missing movie info | Provider data only for now. TMDB: undecided until the user has judged their provider's info |
 | Playback | Resume, next episode, audio/subtitle choice, auto-reconnect, mini player |
 | Skipping | The user skips a lot: 10 s, 1 min, 5 min, both ways. Quick skips combine into one |
 | Diagnostics | Stream info overlay, plain-language reason for hangs, activity log, Mark a problem |
-| Volume | Remembered for all movies and profiles |
+| Volume | Remembered for all movies and profiles. The mouse wheel over the video changes it |
+| Movie numbers | The server's own `num` (1, 2, 3... in each folder) stays with the name in every sort. Typing it finds the movie |
+| Movie list while watching | The mouse at the right edge shows the whole folder with the current movie in view. A click saves the place and plays the other movie, from its own saved place |
 | Lists | Continue watching and Favorites: remove one, or Remove all with confirmation |
 | Technology | Flutter with media_kit (mpv). Rust was considered; the user went ahead with Flutter |
 | Sharing | One `Talfooz.exe` per version on GitHub Releases, for friends. No installing. It must contain no login or logs |
@@ -42,14 +44,15 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
   done and installed in `dist/`. They have not yet confirmed them.
 - Version 0.1.0 (Movies) was published on GitHub on 2026-12-30. The download matches the file built here.
 - The app has its own icon, runs from one `Talfooz.exe`, and updates itself.
+- Version 0.1.1: original movie numbers, movie list at the right edge of the player, wheel volume, first movie
+  selected in each folder, recovery from skips the server never answers, no false error 416.
 - After the rename, all 28 quick tests and all 8 real-app tests passed.
 
 ## Next
 
-1. Version 0.1.1: the user has a few edits in mind. Ask for them first. Then raise `version` in `pubspec.yaml`,
-   run the checks, commit, push, run `tool/release.ps1`, and give the user the upload page and the text to paste.
-   The user uploads and publishes; then compare the GitHub download with the local file.
-2. The user installs 0.1.0 from GitHub on their laptop and updates it to 0.1.1. This is the first update from
+1. The user uploads and publishes 0.1.1 (`tool/release.ps1` prints the page). Then compare the GitHub download
+   with the local file.
+2. The user installs 0.1.0 from GitHub on their desktop PC (the code is on the laptop) and updates it to 0.1.1. This is the first update from
    real GitHub and the first run on another PC. Friends get the link only after it works.
 3. Ask how Movies works with the real provider, and whether its movie info is good enough (TMDB).
 4. Live TV.
@@ -85,7 +88,13 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - The build waits until the user closes the app. Never close it for them.
 - media_kit passes on the server's error code only for the first movie, so the app asks the server itself
   (`XtreamClient.movieStatus`).
-- mpv repeats its last speed when data stops. An unchanged speed while waiting means no data.
+- Error 416 while a movie plays means all of it has arrived: without a file size, the 2023 mpv asked past
+  the end. The 2026 mpv did not in our test (it logs `curl:`, the old one `ffmpeg: http:`).
+  Server errors are shown only when playback has stopped, and forgotten when data flows again.
+- mpv repeats its last speed when data stops. An unchanged speed while waiting or skipping means no data.
+- The user's plan allows one connection. The 2026 mpv closes the old one before opening the next. After a
+  freeze, `PlayerController` closes, pauses, then reopens. Skips made while one is loading are sent as one.
+- mpv reports the target as its position before a skip has loaded, so that alone doesn't mean it arrived.
 - A dropped connection looks like the movie finishing. `PlayerController` compares the position.
 - Remove logins from log text before shortening addresses; a password can contain `@`.
 - The user types their real login into the app only. Test with the fake server (`demo` / `demo`).

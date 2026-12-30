@@ -1,19 +1,26 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/format.dart';
+import '../xtream/models.dart';
+import 'movie_list.dart';
 import 'player_controller.dart';
 import 'stall_diagnosis.dart';
 import 'stats_overlay.dart';
 import 'video_engine.dart';
 
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({super.key, required this.create});
+  const PlayerPage({super.key, required this.create, required this.folder, required this.movies});
 
   /// The page owns the controller, so closing the page always stops the video.
   final PlayerController Function() create;
+
+  /// The folder the movie was opened from, for the list at the right edge.
+  final String folder;
+  final List<Movie> movies;
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -25,6 +32,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final _focus = FocusNode();
   Timer? _hide;
   bool _controls = true;
+  bool _list = false;
   double? _dragging;
 
   @override
@@ -60,6 +68,13 @@ class _PlayerPageState extends State<PlayerPage> {
         content: Text('Problem marked in the activity log.'),
         duration: Duration(seconds: 2), width: 340,
         behavior: SnackBarBehavior.floating));
+  }
+
+  /// One wheel notch is about 100, which matches the arrow keys' 5%.
+  void _onWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+    player.setVolume(player.volume - event.scrollDelta.dy / 20);
+    _wake(); // Shows the volume slider.
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -105,10 +120,13 @@ class _PlayerPageState extends State<PlayerPage> {
             cursor: show ? SystemMouseCursors.basic : SystemMouseCursors.none,
             onHover: (_) => _wake(),
             child: Stack(fit: StackFit.expand, children: [
-              GestureDetector(
-                onTap: () { _focus.requestFocus(); _wake(); },
-                onDoubleTap: () => player.setFullscreen(!player.fullscreen),
-                child: PlayerPageProbe(player: player, child: video)),
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerSignal: _onWheel,
+                child: GestureDetector(
+                  onTap: () { _focus.requestFocus(); _wake(); },
+                  onDoubleTap: () => player.setFullscreen(!player.fullscreen),
+                  child: PlayerPageProbe(player: player, child: video))),
               if (player.showStats)
                 Positioned(top: 72, left: 16, child: StatsOverlay(player: player)),
               _status(),
@@ -119,11 +137,24 @@ class _PlayerPageState extends State<PlayerPage> {
                   duration: const Duration(milliseconds: 180),
                   // Every control has a key, so arrows always mean "skip".
                   child: ExcludeFocus(child: _controlLayer()))),
+              _movieList(),
             ]),
           );
         }),
     ),
   ));
+
+  /// Opens when the mouse touches the right edge, closes when it leaves the list.
+  Widget _movieList() => Positioned(
+    top: 0, right: 0, bottom: 0, width: _list ? 360 : 16,
+    child: MouseRegion(
+      cursor: _list ? SystemMouseCursors.basic : MouseCursor.defer,
+      onEnter: (_) => setState(() => _list = true),
+      onExit: (_) => setState(() => _list = false),
+      child: _list
+          ? ExcludeFocus(child: MovieList(folder: widget.folder, movies: widget.movies,
+              current: player.movie, onPick: player.playMovie))
+          : const SizedBox.expand()));
 
   Widget _status() {
     if (player.failed) {
@@ -139,12 +170,17 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     final cause = player.diagnosis.cause;
     if (cause == StallCause.none || player.finished) return const SizedBox.shrink();
-    return IgnorePointer(child: Center(child: _card([
+    return Center(child: _card([
       if (cause != StallCause.pcTooSlow)
         const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
       const SizedBox(height: 12),
       Text(player.diagnosis.message, textAlign: TextAlign.center),
-    ])));
+      if (player.slow) ...[
+        const SizedBox(height: 12),
+        // Without focus, so the arrow keys keep meaning "skip".
+        ExcludeFocus(child: OutlinedButton(onPressed: player.retry, child: const Text('Try again'))),
+      ],
+    ]));
   }
 
   Widget _card(List<Widget> children) => Container(
@@ -174,7 +210,7 @@ class _PlayerPageState extends State<PlayerPage> {
           IconButton(tooltip: 'Back (Esc)', icon: const Icon(Icons.arrow_back),
               onPressed: () => Navigator.pop(context)),
           const SizedBox(width: 8),
-          Expanded(child: Text(player.movie.name, maxLines: 1,
+          Expanded(child: Text(player.movie.title, maxLines: 1,
               overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18))),
           TextButton.icon(onPressed: _mark, icon: const Icon(Icons.flag_outlined, size: 18),
               label: const Text('Mark a problem')),

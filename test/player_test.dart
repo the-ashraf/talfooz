@@ -53,6 +53,41 @@ void main() {
     expect(engine.seeks.last, const Duration(minutes: 11));
   });
 
+  test('skips during a loading jump become one jump', () async {
+    engine.current = const StreamStats(bytesPerSecond: 100000, seeking: true);
+    player.seekTo(const Duration(minutes: 20));
+    await pause();
+    for (final m in [30, 40, 50]) {
+      player.seekTo(Duration(minutes: m));
+      await pause();
+    }
+    expect(engine.seeks, [const Duration(minutes: 20)]);
+    engine.positions.add(const Duration(minutes: 20)); // Reported before any data.
+    expect(engine.seeks, hasLength(1));
+    engine.positions.add(const Duration(minutes: 20, milliseconds: 200));
+    expect(engine.seeks, [const Duration(minutes: 20), const Duration(minutes: 50)]);
+  });
+
+  test('a skip that gets no data opens a new connection there', () async {
+    final frozen = PlayerController(engine: engine, store: store, log: log.log, movie: movie,
+      client: answering({}), skipDelay: Duration.zero, tickEvery: const Duration(milliseconds: 10),
+      jumpPatience: const Duration(milliseconds: 60),
+      retryDelays: List.filled(5, const Duration(milliseconds: 5)));
+    player.dispose();
+    await frozen.begin();
+    engine.durations.add(const Duration(hours: 1));
+    engine.positions.add(const Duration(minutes: 10));
+    engine.opens.clear();
+    // The speed stays at its last value, as mpv does when nothing arrives.
+    engine.current = const StreamStats(bytesPerSecond: 2008946, seeking: true);
+    frozen.seekTo(const Duration(minutes: 20));
+    await pause(200);
+    expect(engine.stops, 1);
+    expect(engine.opens, [const Duration(minutes: 20)]);
+    expect(log.named('reconnect').single['reason'], 'no data');
+    frozen.dispose();
+  });
+
   test('skips stay inside the movie', () async {
     player.skip(const Duration(hours: -5));
     expect(player.shownPosition, Duration.zero);
@@ -87,6 +122,49 @@ void main() {
     expect(player.diagnosis.cause, StallCause.connectionLimit);
     expect(player.failed, isTrue);
     expect(log.named('gave_up'), hasLength(1));
+  });
+
+  test('416 while playing is not a refusal', () async {
+    engine.texts.add('ffmpeg: http: HTTP error 416 Range Not Satisfiable');
+    await pause();
+    expect(player.diagnosis.cause, StallCause.none);
+    // Not even when the buffer runs low later.
+    engine.current = const StreamStats(bytesPerSecond: 5000, waitingForData: true);
+    await pause();
+    expect(player.diagnosis.cause, isNot(StallCause.refused));
+    expect(log.named('account_check'), isEmpty);
+  });
+
+  test('416 when opening is still a refusal', () async {
+    await player.beginAgainForTest();
+    engine.texts.add('ffmpeg: http: HTTP error 416 Range Not Satisfiable');
+    await pause(5);
+    expect(log.named('account_check'), hasLength(1));
+    await pause();
+    expect(log.named('stall').map((e) => e['message']), contains(contains('416')));
+  });
+
+  test('a server error shows only once the buffer has run out', () async {
+    engine.texts.add('ffmpeg: http: HTTP error 404 Not Found');
+    await pause();
+    expect(player.diagnosis.cause, StallCause.none);
+    engine.current = const StreamStats(bytesPerSecond: 0, waitingForData: true);
+    await pause();
+    expect(player.diagnosis.message, contains('404'));
+  });
+
+  test('a server error is forgotten when data flows again', () async {
+    engine.texts.add('ffmpeg: http: HTTP error 503 Service Unavailable');
+    await pause();
+    engine.current = const StreamStats(bytesPerSecond: 100000, bufferedSeconds: 15);
+    await pause();
+    expect(log.named('server_error_over'), hasLength(1));
+    engine.current = const StreamStats(bytesPerSecond: 5000, waitingForData: true);
+    await pause();
+    expect(player.diagnosis.cause, StallCause.tooSlow);
+    // A later drop gets all the tries again, not the two for a refusal.
+    engine.completions.add(null);
+    expect(log.named('reconnect').single['http'], isNull);
   });
 
   test('a video that will not open is explained by asking the server', () async {

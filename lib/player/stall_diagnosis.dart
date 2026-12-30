@@ -21,19 +21,27 @@ Diagnosis diagnose({
   int? httpStatus,
   bool atConnectionLimit = false,
   bool reconnecting = false,
+  bool failed = false,
   int attempt = 0,
 }) {
-  if (httpStatus != null && httpStatus >= 400) {
+  // A server error does not matter to the viewer while the buffer still plays.
+  final stopped = stats.waitingForData || stats.seeking || !opened || reconnecting || failed;
+  if (stopped && httpStatus != null && httpStatus >= 400) {
     return atConnectionLimit
         ? Diagnosis(StallCause.connectionLimit,
             'Your login is already in use elsewhere, and your plan has reached its connection limit (error $httpStatus).')
         : Diagnosis(StallCause.refused, 'The server refused this video (error $httpStatus).');
   }
   if (reconnecting) {
-    return Diagnosis(StallCause.disconnected, 'The connection dropped. Reconnecting, try $attempt.');
+    if (attempt == 0) return const Diagnosis(StallCause.opening, 'Opening the video.');
+    return Diagnosis(StallCause.disconnected, attempt > 1
+        ? 'Trying a new connection, try $attempt.' : 'Trying a new connection.');
   }
   final speed = stats.bytesPerSecond ?? 0;
   if (stats.waitingForData || stats.seeking || !opened) {
+    if (opened && stats.seeking && stats.seekable && waiting >= const Duration(seconds: 3)) {
+      return const Diagnosis(StallCause.seeking, 'The server is slow to answer.');
+    }
     if (waiting >= const Duration(seconds: 4) && speed < 1024) {
       return Diagnosis(StallCause.noData,
           'No data for ${waiting.inSeconds} seconds. The server has stopped sending, or your connection is down.');

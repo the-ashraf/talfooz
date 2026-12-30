@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:talfooz/movies/movie_store.dart';
+import 'package:talfooz/movies/movies_controller.dart';
 import 'package:talfooz/profiles/profile_store.dart';
 import 'package:talfooz/core/redactor.dart';
 import 'package:talfooz/xtream/models.dart';
@@ -41,6 +42,28 @@ void main() {
     expect(movies[1].extension, 'mp4');
     expect(movies[1].poster, isNull);
     expect(movies[1].name, 'Untitled');
+  });
+
+  test('movies keep their original number when sorted, searched and saved', () async {
+    final db = memoryDatabase();
+    final store = MovieStore(db, ProfileStore(db, PlainProtector(), Redactor()).add('A', login).id);
+    final log = TestLog();
+    final movies = MoviesController(answering([
+      {'num': 7, 'stream_id': 1, 'name': 'Zed'}, {'stream_id': 2, 'name': 'Abc'}]),
+      store, log.log, db);
+    List<String> titles() => movies.movies.map((m) => m.title).toList();
+    await movies.openFolder(const Category('1', 'Drama'));
+    expect(titles(), ['7. Zed', '2. Abc']); // No number sent: its place in the list.
+    movies.sortBy(MovieSort.name);
+    expect(titles(), ['2. Abc', '7. Zed']);
+    movies.sortBy(MovieSort.server);
+    expect(titles(), ['7. Zed', '2. Abc']);
+    movies.search('7');
+    expect(titles(), ['7. Zed']);
+    store.setFavorite(movies.movies.single, true);
+    expect(store.favorites().single.title, '7. Zed');
+    movies.dispose();
+    log.delete();
   });
 
   test('a list sent as an object still works', () async {

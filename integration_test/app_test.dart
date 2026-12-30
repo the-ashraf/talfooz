@@ -95,12 +95,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await shot(tester, '1-home');
     await tester.tap(find.text('Movies'));
-    await until(tester, 'folder', () => shows(find.text('Works normally')));
+    await until(tester, 'folder', () => shows(find.textContaining('Works normally')));
     await tester.pump(const Duration(milliseconds: 500));
   }
 
   Future<void> play(WidgetTester tester, String title) async {
-    await tester.tap(find.text(title).first);
+    await tester.ensureVisible(find.textContaining(title).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.textContaining(title).first);
     await until(tester, 'details', () => shows(find.byIcon(Icons.play_arrow)) &&
         !shows(find.byType(CircularProgressIndicator)));
     await tester.pump(const Duration(milliseconds: 500));
@@ -183,6 +185,53 @@ void main() {
     await until(tester, 'playback', () => moving(Duration.zero));
     player.seekTo(const Duration(seconds: 45));
     await until(tester, 'played past the drop', () => moving(const Duration(seconds: 65)), seconds: 45);
+  });
+
+  testWidgets('shows no error when all data has arrived', (tester) async {
+    await login(tester);
+    await play(tester, 'Hides its size');
+    await until(tester, 'playback', () => moving(Duration.zero));
+    player.seekTo(const Duration(seconds: 335));
+    await until(tester, 'all data', () => moving(const Duration(seconds: 335)) &&
+        player.position.inSeconds + (player.stats.bufferedSeconds ?? 0) > player.duration.inSeconds - 2);
+    while (!player.finished) {
+      expect(player.diagnosis.cause, StallCause.none);
+      expect(player.position, lessThanOrEqualTo(player.duration));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(player.reconnects, 0);
+    await shot(tester, '10-all-data');
+  });
+
+  testWidgets('the list at the right edge plays another movie', (tester) async {
+    await login(tester);
+    await play(tester, 'Works normally');
+    await until(tester, 'playback', () => moving(Duration.zero));
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer(location: size.center(Offset.zero));
+    await mouse.moveTo(Offset(size.width - 2, size.height / 2));
+    await tester.pump(const Duration(milliseconds: 500));
+    await shot(tester, '12-list');
+    await tester.tap(find.widgetWithText(ListTile, '8. Hides its size'));
+    await until(tester, 'the other movie', () => player.movie.id == 8 && moving(Duration.zero));
+    expect(player.reconnects, 0);
+    expect(player.failed, isFalse);
+    await mouse.removePointer();
+  });
+
+  testWidgets('recovers when a skip gets no answer', (tester) async {
+    await login(tester);
+    await play(tester, 'Freezes on a skip');
+    await until(tester, 'playback', () => moving(Duration.zero));
+    final watch = Stopwatch()..start();
+    player.seekTo(const Duration(seconds: 242));
+    await until(tester, 'slow message', () => player.diagnosis.message.contains('slow to answer'));
+    await shot(tester, '11-frozen-skip');
+    await until(tester, 'recovery', () => moving(const Duration(seconds: 242)));
+    debugPrint('RECOVERED after ${watch.elapsedMilliseconds} ms');
+    expect(player.reconnects, 1);
+    expect(player.position, lessThan(const Duration(seconds: 260)));
   });
 
   testWidgets('explains a server that stops sending', (tester) async {

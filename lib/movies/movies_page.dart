@@ -61,7 +61,9 @@ class _MoviesPageState extends State<MoviesPage> {
   }
 
   Future<void> _play(Movie movie, Duration start) async {
+    final movies = _movies.folderMovies;
     await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PlayerPage(
+      folder: _movies.folder.name, movies: movies,
       create: () => PlayerController(engine: widget.services.createEngine(),
           client: widget.client, store: _movies.store, log: widget.services.log,
           movie: movie, start: start))));
@@ -112,7 +114,8 @@ class _MoviesPageState extends State<MoviesPage> {
         Expanded(child: Column(children: [_toolbar(), Expanded(child: _content())])),
         if (_movies.selected case final movie?) ...[
           const VerticalDivider(width: 1),
-          SizedBox(width: 370, child: MoviePanel(key: ValueKey(movie.id),
+          SizedBox(width: (MediaQuery.sizeOf(context).width * 0.29).clamp(290, 370),
+              child: MoviePanel(key: ValueKey(movie.id),
               movie: movie, controller: _movies, onPlay: _play)),
         ],
       ])));
@@ -135,7 +138,8 @@ class _MoviesPageState extends State<MoviesPage> {
         onTap: () => _open(folder)));
     });
 
-  Widget _toolbar() => Padding(padding: const EdgeInsets.all(12), child: Row(children: [
+  Widget _toolbar() => LayoutBuilder(builder: (context, box) => Padding(
+      padding: const EdgeInsets.all(12), child: Row(children: [
     Expanded(child: TextField(controller: _search,
       onChanged: (text) {
         _typing?.cancel();
@@ -148,9 +152,13 @@ class _MoviesPageState extends State<MoviesPage> {
         hintText: 'Search in ${_movies.folder.name}', border: const OutlineInputBorder()))),
     const SizedBox(width: 12),
     Text('${_movies.movies.length}'),
-    if (_movies.canRemove && _movies.folderSize > 0) TextButton.icon(
-        onPressed: _removeAll, icon: const Icon(Icons.delete_outline, size: 18),
-        label: const Text('Remove all')),
+    if (_movies.canRemove && _movies.folderSize > 0)
+      if (box.maxWidth < 560)
+        IconButton(tooltip: 'Remove all', icon: const Icon(Icons.delete_outline), onPressed: _removeAll)
+      else
+        TextButton.icon(
+            onPressed: _removeAll, icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('Remove all')),
     PopupMenuButton<MovieSort>(tooltip: 'Sort', icon: const Icon(Icons.sort),
       initialValue: _movies.sort,
       onSelected: (s) { _toTop(); _movies.sortBy(s); },
@@ -162,7 +170,7 @@ class _MoviesPageState extends State<MoviesPage> {
         isSelected: _movies.gridView, onPressed: () => _movies.setGridView(true)),
     IconButton(tooltip: 'List', icon: const Icon(Icons.view_list),
         isSelected: !_movies.gridView, onPressed: () => _movies.setGridView(false)),
-  ]));
+  ])));
 
   Widget _content() {
     if (_movies.loading) return const Center(child: CircularProgressIndicator());
@@ -208,13 +216,13 @@ class _MoviesPageState extends State<MoviesPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Poster(url: movie.poster, width: 160)),
         const SizedBox(height: 6),
-        SizedBox(height: 34, child: Text(movie.name, maxLines: 2,
+        SizedBox(height: 34, child: Text(movie.title, maxLines: 2,
             overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.3))),
       ]))));
 
   Widget _row(Movie movie) => Material(type: MaterialType.transparency, child: ListTile(
     leading: SizedBox(width: 38, height: 56, child: Poster(url: movie.poster, width: 38)),
-    title: Text(movie.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+    title: Text(movie.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
       if (movie.rating case final rating?) Text(rating.toStringAsFixed(1)),
       if (_movies.canRemove) ...[const SizedBox(width: 8), _removeButton(movie)],

@@ -9,7 +9,7 @@ import '../xtream/xtream_client.dart';
 import 'movie_store.dart';
 
 enum MovieSort {
-  server('Provider order'),
+  server('Original order'),
   name('Name'),
   newest('Recently added'),
   rating('Rating');
@@ -93,9 +93,13 @@ class MoviesController extends ChangeNotifier {
       _arrange();
       log.add('folder_loaded', {
         'folder': next.name, 'movies': result.length, 'ms': watch.elapsedMilliseconds});
+      // A refresh keeps the open movie; another folder starts at its first one.
+      final keep = refresh && result.any((m) => m.id == selected?.id);
+      if (!keep) movies.isEmpty ? closePanel() : unawaited(select(movies.first));
     } on XtreamException catch (e) {
       if (request != _folderRequest || _closed) return;
       error = e.message;
+      closePanel();
       log.add('folder_failed', {'folder': next.name, 'reason': e.message});
     }
     loading = false;
@@ -141,11 +145,16 @@ class MoviesController extends ChangeNotifier {
     _notify();
   }
 
-  void _arrange() {
+  /// The whole folder in the chosen order, including movies hidden by a search.
+  List<Movie> get folderMovies => _sorted('');
+
+  void _arrange() => movies = _sorted(query);
+
+  List<Movie> _sorted(String query) {
     final words = query.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
     final result = words.isEmpty
         ? [..._loaded]
-        : _loaded.where((m) => words.every(m.searchName.contains)).toList();
+        : _loaded.where((m) => words.every((w) => m.searchName.contains(w) || w == '${m.number}')).toList();
     switch (sort) {
       case MovieSort.server:
         break;
@@ -156,10 +165,15 @@ class MoviesController extends ChangeNotifier {
       case MovieSort.rating:
         result.sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
     }
-    movies = result;
+    return result;
   }
 
   Future<void> select(Movie movie) async {
+    // Clicking the open movie again must not reload it, unless loading failed.
+    if (movie.id == selected?.id && infoError == null) {
+      selected = movie; // Its number can differ in another folder.
+      return _notify();
+    }
     final request = ++_infoRequest;
     selected = movie;
     info = null;

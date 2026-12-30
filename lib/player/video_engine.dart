@@ -60,6 +60,8 @@ abstract interface class VideoEngine {
   List<TrackOption> get subtitleTracks;
 
   Future<void> open(Uri url, {Duration start});
+  /// Closes the connection to the server.
+  Future<void> stop();
   Future<void> setPlaying(bool playing);
   Future<void> seek(Duration position);
   Future<void> setVolume(double percent);

@@ -39,7 +39,7 @@ class MoviePanel extends StatelessWidget {
       ])),
       Padding(padding: const EdgeInsets.all(18), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(movie.name, style: text.titleLarge),
+          Text(movie.title, style: text.titleLarge),
           if (facts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6),
               child: Text(facts.join('   '), style: const TextStyle(color: Colors.white70))),
           const SizedBox(height: 16),

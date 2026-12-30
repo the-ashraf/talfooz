@@ -99,7 +99,8 @@ class XtreamClient {
     () => _items(_decode(body)).map(Category.tryParse).nonNulls.toList());
 
   static Future<List<Movie>> parseMovies(String body) => Isolate.run(
-    () => _items(_decode(body)).map(Movie.tryParse).nonNulls.toList());
+    () => _items(_decode(body)).indexed
+        .map((e) => Movie.tryParse(e.$2, position: e.$1 + 1)).nonNulls.toList());
 
   static Object? Function() _decoder(String body) => () => _decode(body);
 

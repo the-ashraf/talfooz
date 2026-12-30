@@ -74,6 +74,7 @@ class Movie {
     this.poster,
     this.rating,
     this.added = 0,
+    this.number,
   });
 
   final int id;
@@ -82,11 +83,15 @@ class Movie {
   final String? poster;
   final double? rating;
   final int added;
+
+  /// Place in the provider's original list. Movies saved before 0.1.1 have none.
+  final int? number;
+  String get title => number == null ? name : '$number. $name';
   late final String searchName = name.toLowerCase();
 
   static final _extension = RegExp(r'^[A-Za-z0-9]{1,8}$');
 
-  static Movie? tryParse(Object? json) {
+  static Movie? tryParse(Object? json, {int? position}) {
     if (json is! Map) return null;
     final id = readInt(json['stream_id']);
     if (id == null) return null;
@@ -98,6 +103,7 @@ class Movie {
       poster: readImageUrl(json['stream_icon']),
       rating: readRating(json['rating']),
       added: readInt(json['added']) ?? 0,
+      number: readInt(json['num']) ?? position,
     );
   }
 
@@ -108,6 +114,7 @@ class Movie {
     'stream_icon': poster,
     'rating': rating,
     'added': added,
+    'num': number,
   };
 }
 

@@ -20,6 +20,8 @@ const _tests = {
   5: 'Refused by server',
   6: 'Connection limit reached',
   7: 'Has almost no info',
+  8: 'Hides its size',
+  9: 'Freezes on a skip',
 };
 
 final _dev = '${File(Platform.script.toFilePath()).parent.parent.path}/.dev';
@@ -85,7 +87,7 @@ List<Map<String, Object?>> _movies(String origin, String? category) {
     'category_id': cat,
     'container_extension': 'mp4',
   };
-  return [
+  final list = [
     if (category == null || category == '1')
       for (final t in _tests.entries) movie(t.key, t.value, '1'),
     for (final c in _categories.entries)
@@ -94,6 +96,7 @@ List<Map<String, Object?>> _movies(String origin, String? category) {
           movie(int.parse(c.key) * 100000 + i,
               '${c.value} sample ${i + 1} (${1980 + i % 45})', c.key),
   ];
+  return [for (final (i, m) in list.indexed) {'num': i + 1, ...m}];
 }
 
 Map<String, Object?> _info(String origin, int id) {
@@ -149,6 +152,9 @@ Future<void> _movie(HttpRequest request) async {
     response.statusCode = 416;
     return response.close();
   }
+  if (id == 9 && start > size ~/ 10 && start < size * 9 ~/ 10 && _dropped.add(id)) {
+    await Future<void>.delayed(const Duration(minutes: 10));
+  }
   response
     ..statusCode = range == null ? 200 : 206
     ..bufferOutput = false
@@ -157,6 +163,14 @@ Future<void> _movie(HttpRequest request) async {
     ..headers.set('accept-ranges', 'bytes');
   if (range != null) {
     response.headers.set('content-range', 'bytes $start-${end - 1}/$size');
+  }
+  if (id == 8) {
+    // The player cannot tell where this one ends, and may ask past the end.
+    response
+      ..contentLength = -1
+      ..persistentConnection = false
+      ..headers.chunkedTransferEncoding = false
+      ..headers.set('content-range', 'bytes $start-${end - 1}/*');
   }
   final trouble = size * 15 ~/ 100; // Where the dropped and stalled tests act.
   final input = await file.open();

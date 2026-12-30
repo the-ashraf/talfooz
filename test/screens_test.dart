@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +51,9 @@ void main() {
         client: client, profileId: id, services: Services(database: db, log: log.log,
           redactor: log.redactor, profiles: profiles, createEngine: () => engine = FakeEngine()))));
       await settle();
-      expect(find.text('Folder 1 film 1'), findsOneWidget);
+      // In the grid, and in the side panel because it is the first movie.
+      expect(find.text('1. Folder 1 film 1'), findsNWidgets(2));
+      expect(find.text('A quiet story.'), findsOneWidget);
 
       await tester.tap(find.byTooltip('List'));
       await tester.pump();
@@ -58,11 +61,19 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'film 49');
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Folder 1 film 49'), findsOneWidget);
-      expect(find.text('Folder 1 film 1'), findsNothing);
+      expect(find.text('49. Folder 1 film 49'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, '1. Folder 1 film 1'), findsNothing);
 
-      await tester.tap(find.text('Folder 1 film 49'));
+      final row = find.widgetWithText(ListTile, '49. Folder 1 film 49');
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(row);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       await settle();
+      await tester.tap(row);
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(log.named('movie_opened').map((e) => e['id']), [1, 49]);
       expect(find.text('A quiet story.'), findsOneWidget);
       expect(find.text('1h 30m'), findsOneWidget);
 
@@ -77,6 +88,38 @@ void main() {
       await settle();
       expect(find.text('Movie needs'), findsOneWidget);
       expect(engine.seeks, [const Duration(minutes: 15)]);
+
+      // The right edge shows the whole folder, even after a search.
+      Finder inList(int i) => find.widgetWithText(ListTile, '$i. Folder 1 film $i');
+      expect(inList(49), findsNothing);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: size.center(Offset.zero));
+      final center = size.center(Offset.zero);
+      Future<void> wheel(Offset at, double by) => tester.sendEventToBinding(
+          PointerScrollEvent(position: at, scrollDelta: Offset(0, by)));
+      await wheel(center, 200);
+      expect(engine.volumes.last, 90);
+      await wheel(center, -100);
+      expect(engine.volumes.last, 95);
+      await wheel(center, -1000);
+      expect(engine.volumes.last, 100);
+
+      await mouse.moveTo(Offset(size.width - 2, size.height / 2));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<ListTile>(inList(49)).selected, isTrue);
+      expect(tester.widget<ListTile>(inList(48)).selected, isFalse);
+      await wheel(Offset(size.width - 100, size.height / 2), 20);
+      expect(engine.volumes.last, 100); // Over the list, the wheel scrolls the list.
+      await tester.tap(inList(48));
+      await settle();
+      expect(tester.widget<ListTile>(inList(48)).selected, isTrue);
+      expect(engine.opens, [Duration.zero, Duration.zero]);
+      expect(engine.stops, 1);
+      await mouse.moveTo(size.center(Offset.zero));
+      await tester.pump();
+      expect(inList(48), findsNothing);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle();
@@ -109,7 +152,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
       await tester.pump();
     }
-    expect(find.text('Remove all'), findsNothing); // Not for provider folders.
+    expect(find.byTooltip('Remove all'), findsNothing); // Not for provider folders.
 
     for (final folder in ['Continue watching', 'Favorites']) {
       await tester.tap(find.text(folder));
@@ -122,12 +165,12 @@ void main() {
       expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
       await tester.tap(find.byTooltip('Grid'));
 
-      await tester.tap(find.text('Remove all'));
+      await tester.tap(find.byTooltip('Remove all'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
-      await tester.tap(find.text('Remove all'));
+      await tester.tap(find.byTooltip('Remove all'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Remove all'));
       await tester.pumpAndSettle();
