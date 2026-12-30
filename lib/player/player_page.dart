@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/format.dart';
+import '../movies/movie_title.dart';
 import '../xtream/models.dart';
 import 'movie_list.dart';
 import 'player_controller.dart';
@@ -129,6 +130,9 @@ class _PlayerPageState extends State<PlayerPage> {
                   child: PlayerPageProbe(player: player, child: video))),
               if (player.showStats)
                 Positioned(top: 72, left: 16, child: StatsOverlay(player: player)),
+              // The key makes the box appear again for each new movie.
+              Positioned(top: 72, left: 16,
+                  child: OpeningInfo(key: ValueKey(player.movie.id), player: player)),
               _status(),
               IgnorePointer(
                 ignoring: !show,
@@ -210,8 +214,8 @@ class _PlayerPageState extends State<PlayerPage> {
           IconButton(tooltip: 'Back (Esc)', icon: const Icon(Icons.arrow_back),
               onPressed: () => Navigator.pop(context)),
           const SizedBox(width: 8),
-          Expanded(child: Text(player.movie.title, maxLines: 1,
-              overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18))),
+          Expanded(child: MovieTitle(player.movie, maxLines: 1,
+              style: const TextStyle(fontSize: 18))),
           TextButton.icon(onPressed: _mark, icon: const Icon(Icons.flag_outlined, size: 18),
               label: const Text('Mark a problem')),
         ])),

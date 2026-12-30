@@ -12,7 +12,7 @@ class StreamStats {
   const StreamStats({
     this.width, this.height, this.fps, this.videoCodec, this.audioCodec,
     this.container, this.hardware, this.bytesPerSecond, this.bufferedSeconds,
-    this.neededBitsPerSecond, this.droppedFrames = 0, this.waitingForData = false,
+    this.fileBytes, this.neededBitsPerSecond, this.droppedFrames = 0, this.waitingForData = false,
     this.seeking = false, this.idle = false, this.seekable = true,
   });
 
@@ -21,6 +21,7 @@ class StreamStats {
   final String? videoCodec, audioCodec, container, hardware;
   final int? bytesPerSecond;
   final double? bufferedSeconds;
+  final int? fileBytes;
 
   /// Average speed the file needs to play without stopping.
   final double? neededBitsPerSecond;
@@ -31,7 +32,7 @@ class StreamStats {
     width: width, height: height, fps: fps, videoCodec: videoCodec,
     audioCodec: audioCodec, container: container, hardware: hardware,
     bytesPerSecond: 0, bufferedSeconds: bufferedSeconds,
-    neededBitsPerSecond: neededBitsPerSecond, droppedFrames: droppedFrames,
+    fileBytes: fileBytes, neededBitsPerSecond: neededBitsPerSecond, droppedFrames: droppedFrames,
     waitingForData: waitingForData, seeking: seeking, idle: idle, seekable: seekable);
 
   Map<String, Object?> toLog() => {
@@ -52,6 +53,9 @@ abstract interface class VideoEngine {
   Stream<Duration> get duration;
   Stream<bool> get playing;
   Stream<void> get completed;
+
+  /// Loads only 30 seconds ahead when [short], otherwise as much as fits in memory.
+  Future<void> setShortBuffer(bool short);
 
   /// Warnings and errors from the player. Not every message is fatal.
   Stream<String> get messages;

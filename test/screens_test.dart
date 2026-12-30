@@ -28,6 +28,16 @@ final client = XtreamClient(login, client: MockClient((request) async {
   }), 200);
 }));
 
+/// Lists load on another isolate, which needs real time, so wait until no spinner is left.
+Future<void> loaded(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 200 && tester.any(find.byType(CircularProgressIndicator)); i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   for (final size in [const Size(1280, 720), const Size(1000, 560)]) {
     testWidgets('browse, read, play and resume at ${size.width.toInt()}', (tester) async {
@@ -52,7 +62,7 @@ void main() {
           redactor: log.redactor, profiles: profiles, createEngine: () => engine = FakeEngine()))));
       await settle();
       // In the grid, and in the side panel because it is the first movie.
-      expect(find.text('1. Folder 1 film 1'), findsNWidgets(2));
+      expect(find.text('Folder 1 film 1'), findsNWidgets(2));
       expect(find.text('A quiet story.'), findsOneWidget);
 
       await tester.tap(find.byTooltip('List'));
@@ -61,10 +71,10 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'film 49');
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('49. Folder 1 film 49'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, '1. Folder 1 film 1'), findsNothing);
+      expect(find.text('Folder 1 film 49'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Folder 1 film 1'), findsNothing);
 
-      final row = find.widgetWithText(ListTile, '49. Folder 1 film 49');
+      final row = find.widgetWithText(ListTile, 'Folder 1 film 49');
       for (var i = 0; i < 3; i++) {
         await tester.tap(row);
         await tester.pump(const Duration(milliseconds: 50));
@@ -76,6 +86,16 @@ void main() {
       expect(log.named('movie_opened').map((e) => e['id']), [1, 49]);
       expect(find.text('A quiet story.'), findsOneWidget);
       expect(find.text('1h 30m'), findsOneWidget);
+
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+        return null;
+      });
+      await tester.tap(find.byTooltip('Copy name'));
+      await tester.pump();
+      expect(copied, 'Folder 1 film 49');
+      expect(find.text('Name copied.'), findsOneWidget);
 
       await tester.tap(find.text('Play'));
       await settle();
@@ -90,7 +110,7 @@ void main() {
       expect(engine.seeks, [const Duration(minutes: 15)]);
 
       // The right edge shows the whole folder, even after a search.
-      Finder inList(int i) => find.widgetWithText(ListTile, '$i. Folder 1 film $i');
+      Finder inList(int i) => find.widgetWithText(ListTile, 'Folder 1 film $i');
       expect(inList(49), findsNothing);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
@@ -109,6 +129,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(tester.widget<ListTile>(inList(49)).selected, isTrue);
+      expect(find.descendant(of: inList(49), matching: find.text('49')), findsOneWidget);
       expect(tester.widget<ListTile>(inList(48)).selected, isFalse);
       await wheel(Offset(size.width - 100, size.height / 2), 20);
       expect(engine.volumes.last, 100); // Over the list, the wheel scrolls the list.
@@ -148,32 +169,29 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: MoviesPage(client: client, profileId: id,
       services: Services(database: db, log: log.log, redactor: log.redactor,
           profiles: profiles, createEngine: FakeEngine.new))));
-    for (var i = 0; i < 6; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
-      await tester.pump();
-    }
+    await loaded(tester);
     expect(find.byTooltip('Remove all'), findsNothing); // Not for provider folders.
 
     for (final folder in ['Continue watching', 'Favorites']) {
       await tester.tap(find.text(folder));
-      await tester.pumpAndSettle();
+      await loaded(tester);
       await tester.tap(find.byTooltip('Remove from $folder').first);
-      await tester.pumpAndSettle();
+      await loaded(tester);
       expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
       await tester.tap(find.byTooltip('List'));
-      await tester.pumpAndSettle();
+      await loaded(tester);
       expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
       await tester.tap(find.byTooltip('Grid'));
 
       await tester.tap(find.byTooltip('Remove all'));
-      await tester.pumpAndSettle();
+      await loaded(tester);
       await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      await loaded(tester);
       expect(find.byTooltip('Remove from $folder'), findsNWidgets(2));
       await tester.tap(find.byTooltip('Remove all'));
-      await tester.pumpAndSettle();
+      await loaded(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Remove all'));
-      await tester.pumpAndSettle();
+      await loaded(tester);
       expect(find.text('Nothing here yet.'), findsOneWidget);
       if (folder == 'Continue watching') expect(store.favorites(), hasLength(3));
     }

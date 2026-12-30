@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/format.dart';
 import '../xtream/models.dart';
+import 'movie_title.dart';
 import 'movies_controller.dart';
 import 'poster.dart';
 
@@ -39,7 +43,7 @@ class MoviePanel extends StatelessWidget {
       ])),
       Padding(padding: const EdgeInsets.all(18), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(movie.title, style: text.titleLarge),
+          MovieTitle(movie, style: text.titleLarge),
           if (facts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6),
               child: Text(facts.join('   '), style: const TextStyle(color: Colors.white70))),
           const SizedBox(height: 16),
@@ -52,6 +56,15 @@ class MoviePanel extends StatelessWidget {
             IconButton(tooltip: favorite ? 'Remove favorite' : 'Add favorite',
               icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
               onPressed: () => controller.toggleFavorite(movie)),
+            IconButton(tooltip: 'Copy name', icon: const Icon(Icons.copy),
+              onPressed: () {
+                unawaited(Clipboard.setData(ClipboardData(text: movie.name)));
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(const SnackBar(content: Text('Name copied.'),
+                      duration: Duration(seconds: 2), width: 340,
+                      behavior: SnackBarBehavior.floating));
+              }),
           ]),
           if (progress != null) Padding(padding: const EdgeInsets.only(top: 12),
               child: LinearProgressIndicator(value: progress.fraction)),

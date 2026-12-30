@@ -9,6 +9,7 @@ import '../xtream/models.dart';
 import '../xtream/xtream_client.dart';
 import 'movie_panel.dart';
 import 'movie_store.dart';
+import 'movie_title.dart';
 import 'movies_controller.dart';
 import 'poster.dart';
 
@@ -216,13 +217,13 @@ class _MoviesPageState extends State<MoviesPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Poster(url: movie.poster, width: 160)),
         const SizedBox(height: 6),
-        SizedBox(height: 34, child: Text(movie.title, maxLines: 2,
-            overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.3))),
+        SizedBox(height: 34, child: MovieTitle(movie, maxLines: 2,
+            style: const TextStyle(fontSize: 12.5, height: 1.3))),
       ]))));
 
   Widget _row(Movie movie) => Material(type: MaterialType.transparency, child: ListTile(
     leading: SizedBox(width: 38, height: 56, child: Poster(url: movie.poster, width: 38)),
-    title: Text(movie.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    title: MovieTitle(movie, maxLines: 1),
     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
       if (movie.rating case final rating?) Text(rating.toStringAsFixed(1)),
       if (_movies.canRemove) ...[const SizedBox(width: 8), _removeButton(movie)],

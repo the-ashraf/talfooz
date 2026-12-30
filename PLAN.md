@@ -1,6 +1,6 @@
 # Talfooz: decisions, state and next steps
 
-Last updated 2026-12-30. Version 0.1.1.
+Last updated 2026-12-30. Version 0.1.2.
 
 ## What the user wants
 
@@ -24,7 +24,7 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 | Skipping | The user skips a lot: 10 s, 1 min, 5 min, both ways. Quick skips combine into one |
 | Diagnostics | Stream info overlay, plain-language reason for hangs, activity log, Mark a problem |
 | Volume | Remembered for all movies and profiles. The mouse wheel over the video changes it |
-| Movie numbers | The server's own `num` (1, 2, 3... in each folder) stays with the name in every sort. Typing it finds the movie |
+| Movie numbers | The server's own `num` (1, 2, 3... in each folder) stays with the name in every sort, small and grey after it. Typing it finds the movie |
 | Movie list while watching | The mouse at the right edge shows the whole folder with the current movie in view. A click saves the place and plays the other movie, from its own saved place |
 | Lists | Continue watching and Favorites: remove one, or Remove all with confirmation |
 | Technology | Flutter with media_kit (mpv). Rust was considered; the user went ahead with Flutter |
@@ -32,6 +32,7 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 | Code home | github.com/the-ashraf/talfooz, public. Bitbucket (`bitbucket` remote) was first; its Free plan blocks file downloads |
 | Updates | The app updates itself: a button downloads the new `Talfooz.exe`, checks it, and a second click restarts into it. If that fails, it offers the download page |
 | Making a release | One command on the user's PC: `tool/release.ps1` |
+| Version number | Every release first raises `version` in `pubspec.yaml`, and the GitHub release is `v` plus that number. The app shows it on the home and profile screens |
 | First release | Movies, with the updated video library |
 | Quality | Scalable, optimized, secure, tested, in Git |
 
@@ -47,16 +48,29 @@ Samsung TV. The user does not know Flutter or Rust, so explain things in plain l
 - Version 0.1.1: original movie numbers, movie list at the right edge of the player, wheel volume, first movie
   selected in each folder, recovery from skips the server never answers, no false error 416.
   Published on 2026-12-30. The user's desktop PC updated itself from 0.1.0 to 0.1.1 from GitHub.
+- Version 0.1.2: a short info box when a movie opens, a small buffer until the viewer settles, the server's number
+  small after the name, a button to copy the name, and the app version on screen.
 - After the rename, all 28 quick tests and all 8 real-app tests passed.
 
 ## Next
 
 1. Friends can get the link: https://github.com/the-ashraf/talfooz/releases/latest
-2. Ask how 0.1.1 works with the real provider: skipping, movie numbers, the list at the right edge.
+2. Ask how 0.1.2 works with the real provider: skipping, movie numbers, the list at the right edge.
 3. Ask how Movies works with the real provider, and whether its movie info is good enough (TMDB).
 4. Live TV.
 5. Series: seasons, episodes, next up.
 6. Mini player.
+
+## Bandwidth ideas (kept on 2026-12-30; the first is built)
+
+1. Built, in 0.1.2: read only 30 seconds ahead after opening or a jump outside the buffer, then the full 128 MB after 30 seconds of steady watching. Tested on 2026-12-30 with the real provider and the app's mpv: setting `cache-secs` to 30 held the buffer at 30 seconds, raising it during playback worked, and the fast speed (about 2.2 MB/s) came back at once.
+2. Simpler: a fixed limit of about 2 minutes ahead.
+3. Preview pictures on the seek bar. Much more work, and may need a second connection.
+
+From the logs of 2026-12-29 and 2026-12-30:
+- `demuxer-readahead-secs` = 60 had no effect and is removed. mpv uses the larger of it and `cache-secs`, so it must stay below 30.
+- Each new connection starts at about 2 to 3 MB/s, then settles near 230 KB/s before the buffer is full. This is probably a provider limit. It is not known if it is fixed or follows the movie's bitrate.
+- 24 of the 28 movies that opened were closed within a minute.
 
 ## Not tested
 

@@ -50,6 +50,7 @@ class FakeEngine implements VideoEngine {
   final seeks = <Duration>[];
   final volumes = <double>[];
   StreamStats current = const StreamStats(bytesPerSecond: 100000, bufferedSeconds: 10);
+  final shortBuffers = <bool>[];
   bool disposed = false;
   int stops = 0;
 
@@ -69,6 +70,8 @@ class FakeEngine implements VideoEngine {
   List<TrackOption> get subtitleTracks => const [];
   @override
   Future<void> open(Uri url, {Duration start = Duration.zero}) async => opens.add(start);
+  @override
+  Future<void> setShortBuffer(bool short) async => shortBuffers.add(short);
   @override
   Future<void> stop() async => stops++;
   @override

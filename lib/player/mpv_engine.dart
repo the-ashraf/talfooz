@@ -30,7 +30,6 @@ class MpvEngine implements VideoEngine {
       'user-agent': userAgent,
       'network-timeout': '20',
       'cache-on-disk': 'no',
-      'demuxer-readahead-secs': '60',
       // Otherwise mpv gives refused addresses, with the login in them, to any youtube-dl on the PC.
       'ytdl': 'no',
     }.entries) {
@@ -54,6 +53,13 @@ class MpvEngine implements VideoEngine {
   Future<void> open(Uri url, {Duration start = Duration.zero}) async {
     await _configured;
     await _player.open(Media('$url', start: start > Duration.zero ? start : null));
+  }
+
+  @override
+  Future<void> setShortBuffer(bool short) async {
+    await _configured;
+    // Ten hours, so only bufferSize limits it.
+    await _native.setProperty('cache-secs', short ? '30' : '36000');
   }
 
   @override
@@ -132,6 +138,7 @@ class MpvEngine implements VideoEngine {
       hardware: text('hwdec-current'),
       bytesPerSecond: whole('cache-speed'),
       bufferedSeconds: number('demuxer-cache-duration'),
+      fileBytes: size?.round(),
       neededBitsPerSecond:
           size == null || seconds == null || seconds < 1 ? null : size * 8 / seconds,
       droppedFrames:

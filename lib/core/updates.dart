@@ -221,17 +221,25 @@ class _DigestSink implements Sink<Digest> {
   void close() {}
 }
 
-/// Appears only when there is a newer version. Restarting takes a second click,
+/// The running version, with a button when there is a newer one. Restarting takes a second click,
 /// so an update never interrupts a movie.
-class UpdateButton extends StatelessWidget {
-  const UpdateButton({super.key, required this.updates});
+class VersionAndUpdate extends StatelessWidget {
+  const VersionAndUpdate({super.key, required this.updates});
   final Updater? updates;
 
   @override
   Widget build(BuildContext context) {
     final updates = this.updates;
-    if (updates == null) return const SizedBox.shrink();
-    return ValueListenableBuilder(valueListenable: updates.state, builder: (_, state, _) {
+    final version = updates?.version ?? appVersion;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(
+        version.isEmpty ? 'Development version' : 'Version $version',
+        style: const TextStyle(fontSize: 12, color: Colors.white54))),
+      if (updates != null) _button(updates),
+    ]);
+  }
+
+  Widget _button(Updater updates) => ValueListenableBuilder(valueListenable: updates.state, builder: (_, state, _) {
       if (state == null) return const SizedBox.shrink();
       final (IconData icon, String label, VoidCallback? action) = switch (state.step) {
         UpdateStep.available =>
@@ -246,5 +254,4 @@ class UpdateButton extends StatelessWidget {
       return Padding(padding: const EdgeInsets.all(8), child: FilledButton.tonalIcon(
         onPressed: action, icon: Icon(icon), label: Text(label)));
     });
-  }
 }

@@ -16,6 +16,7 @@ class PlayerController extends ChangeNotifier {
     this.skipDelay = const Duration(milliseconds: 300),
     this.tickEvery = const Duration(seconds: 1),
     this.jumpPatience = const Duration(seconds: 5),
+    this.settleAfter = const Duration(seconds: 30),
     this.retryDelays = const [
       Duration(seconds: 1), Duration(seconds: 2), Duration(seconds: 4),
       Duration(seconds: 8), Duration(seconds: 15)],
@@ -35,6 +36,10 @@ class PlayerController extends ChangeNotifier {
 
   /// How long a skip may bring no data before the connection is replaced.
   final Duration jumpPatience;
+
+  /// How long to play in one place before loading far ahead. Most movies are
+  /// only sampled, and data loaded far ahead is then wasted.
+  final Duration settleAfter;
   final List<Duration> retryDelays;
 
   Duration position;
@@ -57,6 +62,8 @@ class PlayerController extends ChangeNotifier {
   Stopwatch _sinceJump = Stopwatch();
   DateTime? _targetSet;
   Stopwatch? _waiting;
+  Stopwatch? _settling; // Runs once the video plays after opening or a jump.
+  bool _shortBuffer = false;
   bool _opened = false, _ticking = false, _closed = false, _atLimit = false;
   int _attempt = 0, _lastDrops = 0, _ticks = 0;
   int? _httpStatus, _lastSpeed;
@@ -70,6 +77,7 @@ class PlayerController extends ChangeNotifier {
   /// Where the viewer is, or is heading after a skip.
   Duration get shownPosition => _target ?? position;
   bool get reconnecting => _retryTimer != null;
+  bool get opened => _opened;
 
   /// Waiting long enough that the viewer may want to act.
   bool get slow => (reconnecting && _attempt > 0) || (_waiting?.elapsed ?? Duration.zero) >= const Duration(seconds: 3);
@@ -101,12 +109,27 @@ class PlayerController extends ChangeNotifier {
     _httpStatus = null;
     _jumpPending = false; // This opens at the target already.
     _sinceOpen = Stopwatch()..start();
+    _setShortBuffer(true);
     try {
       await engine.open(client.movieUrl(movie), start: at);
     } on Object catch (e) {
       log.add('open_failed', {'error': '$e'});
       _reconnect('open failed');
     }
+  }
+
+  void _setShortBuffer(bool short) {
+    _settling = null;
+    if (_shortBuffer == short) return;
+    _shortBuffer = short;
+    log.add('short_buffer', {'on': short});
+    unawaited(engine.setShortBuffer(short));
+  }
+
+  /// Loads far ahead once the viewer stays in one place, or pauses.
+  void _settle() {
+    _settling ??= Stopwatch()..start();
+    if (!playing || _settling!.elapsed >= settleAfter) _setShortBuffer(false);
   }
 
   void _onPosition(Duration value) {
@@ -308,6 +331,7 @@ class PlayerController extends ChangeNotifier {
       _waiting = null;
       _attempt = 0;
     }
+    if (_shortBuffer && !stuck && _jump == null && !finished && !failed) _settle();
     final waited = _waiting?.elapsed ?? Duration.zero;
     final before = diagnosis.cause;
     if (!finished) {
@@ -373,6 +397,9 @@ class PlayerController extends ChangeNotifier {
     _jumpPending = false;
     _jump = target;
     _sinceJump = Stopwatch()..start();
+    final ahead = (target - position).inMilliseconds / 1000;
+    // Inside the buffer there is nothing new to load.
+    if (_shortBuffer || ahead < 0 || ahead > (stats.bufferedSeconds ?? 0)) _setShortBuffer(true);
     unawaited(engine.seek(target));
   }
 

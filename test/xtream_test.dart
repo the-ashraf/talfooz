@@ -51,7 +51,7 @@ void main() {
     final movies = MoviesController(answering([
       {'num': 7, 'stream_id': 1, 'name': 'Zed'}, {'stream_id': 2, 'name': 'Abc'}]),
       store, log.log, db);
-    List<String> titles() => movies.movies.map((m) => m.title).toList();
+    List<String> titles() => movies.movies.map((m) => '${m.number}. ${m.name}').toList();
     await movies.openFolder(const Category('1', 'Drama'));
     expect(titles(), ['7. Zed', '2. Abc']); // No number sent: its place in the list.
     movies.sortBy(MovieSort.name);
@@ -61,7 +61,7 @@ void main() {
     movies.search('7');
     expect(titles(), ['7. Zed']);
     store.setFavorite(movies.movies.single, true);
-    expect(store.favorites().single.title, '7. Zed');
+    expect(store.favorites().single.number, 7);
     movies.dispose();
     log.delete();
   });

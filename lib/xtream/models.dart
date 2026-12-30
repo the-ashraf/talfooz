@@ -86,7 +86,6 @@ class Movie {
 
   /// Place in the provider's original list. Movies saved before 0.1.1 have none.
   final int? number;
-  String get title => number == null ? name : '$number. $name';
   late final String searchName = name.toLowerCase();
 
   static final _extension = RegExp(r'^[A-Za-z0-9]{1,8}$');

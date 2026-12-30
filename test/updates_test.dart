@@ -111,8 +111,9 @@ void main() {
 
   testWidgets('the button leads from update to restart', (tester) async {
     final updates = release();
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: UpdateButton(updates: updates))));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VersionAndUpdate(updates: updates))));
     expect(find.byType(FilledButton), findsNothing);
+    expect(find.text('Version 0.9.0'), findsOneWidget);
     await tester.runAsync(updates.check);
     await tester.pump();
     expect(find.text('Update to 0.10.0'), findsOneWidget);
@@ -125,7 +126,7 @@ void main() {
 
   testWidgets('a failed update offers the download page', (tester) async {
     final updates = release(sent: [1]);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: UpdateButton(updates: updates))));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VersionAndUpdate(updates: updates))));
     await tester.runAsync(updates.check);
     await tester.runAsync(updates.download);
     await tester.pump();

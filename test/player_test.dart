@@ -1,8 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talfooz/core/redactor.dart';
 import 'package:talfooz/movies/movie_store.dart';
 import 'package:talfooz/player/player_controller.dart';
 import 'package:talfooz/player/stall_diagnosis.dart';
+import 'package:talfooz/player/stats_overlay.dart';
 import 'package:talfooz/player/video_engine.dart';
 import 'package:talfooz/profiles/profile_store.dart';
 import 'package:talfooz/xtream/models.dart';
@@ -28,6 +30,7 @@ void main() {
       client: answering({'user_info': {'auth': 1, 'active_cons': 1, 'max_connections': 1}}),
       skipDelay: const Duration(milliseconds: 20),
       tickEvery: const Duration(milliseconds: 10),
+      settleAfter: const Duration(milliseconds: 100),
       retryDelays: List.filled(5, const Duration(milliseconds: 5)));
     await player.begin();
     engine.durations.add(const Duration(hours: 1));
@@ -172,7 +175,9 @@ void main() {
       client: answering('', status: 404), tickEvery: const Duration(milliseconds: 10));
     await refusing.begin();
     engine.texts.add('stream: Failed to open http://x/y.');
-    await pause();
+    for (var i = 0; i < 50 && refusing.diagnosis.cause != StallCause.refused; i++) {
+      await pause();
+    }
     expect(refusing.diagnosis.cause, StallCause.refused);
     expect(refusing.diagnosis.message, contains('404'));
     refusing.dispose();
@@ -195,6 +200,46 @@ void main() {
     expect(next.volumes, [35]);
     expect(next.opens, hasLength(1));
     second.dispose();
+  });
+
+  test('loads far ahead only after playing in one place', () async {
+    expect(engine.shortBuffers, [true]);
+    await pause(50);
+    expect(engine.shortBuffers, [true]);
+    await pause(150);
+    expect(engine.shortBuffers, [true, false]);
+    // The buffer holds 10 seconds, so this needs nothing new.
+    player.skip(const Duration(seconds: 5));
+    await pause();
+    expect(engine.shortBuffers, [true, false]);
+    player.seekTo(const Duration(minutes: 30));
+    await pause();
+    expect(engine.shortBuffers, [true, false, true]);
+  });
+
+  test('a pause loads far ahead at once', () async {
+    engine.playings.add(false);
+    await pause();
+    expect(engine.shortBuffers, [true, false]);
+  });
+
+  testWidgets('the opening info shows the size, then fades away', (tester) async {
+    double opacity() => tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+    Future<void> rebuild() => tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Align(child: OpeningInfo(player: player)))));
+    await rebuild();
+    expect(opacity(), 0);
+    player.stats = engine.current = const StreamStats(
+        width: 1280, height: 720, bytesPerSecond: 250000, fileBytes: 1460000000);
+    await rebuild();
+    expect(opacity(), 1);
+    expect(find.text('1.46 GB'), findsOneWidget);
+    expect(find.text('2.00 Mb/s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(opacity(), 0);
+    // Later readings do not bring it back.
+    await rebuild();
+    expect(opacity(), 0);
   });
 
   test('closing saves the place and stops the video', () {

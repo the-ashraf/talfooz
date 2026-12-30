@@ -213,7 +213,7 @@ void main() {
     await mouse.moveTo(Offset(size.width - 2, size.height / 2));
     await tester.pump(const Duration(milliseconds: 500));
     await shot(tester, '12-list');
-    await tester.tap(find.widgetWithText(ListTile, '8. Hides its size'));
+    await tester.tap(find.widgetWithText(ListTile, 'Hides its size'));
     await until(tester, 'the other movie', () => player.movie.id == 8 && moving(Duration.zero));
     expect(player.reconnects, 0);
     expect(player.failed, isFalse);

@@ -69,7 +69,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
         _tile('Add profile', 'Xtream Codes login', Icons.add, _add),
       ]),
       const SizedBox(height: 24),
-      UpdateButton(updates: widget.services.updates),
+      VersionAndUpdate(updates: widget.services.updates),
     ]))));
 
   Widget _tile(String title, String subtitle, IconData icon, VoidCallback onTap,

@@ -62,7 +62,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.profile.name),
-      actions: [UpdateButton(updates: widget.services.updates)]),
+      actions: [VersionAndUpdate(updates: widget.services.updates)]),
     body: Center(child: SingleChildScrollView(child: Column(children: [
       Text('What do you want to watch?', style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 32),

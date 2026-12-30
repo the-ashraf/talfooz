@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../movies/movie_title.dart';
 import '../movies/poster.dart';
 import '../xtream/models.dart';
 
@@ -51,7 +52,7 @@ class _MovieListState extends State<MovieList> {
             final current = movie.id == widget.current.id;
             return ListTile(
               leading: SizedBox(width: 36, height: 54, child: Poster(url: movie.poster, width: 36)),
-              title: Text(movie.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+              title: MovieTitle(movie, maxLines: 2,
                   style: const TextStyle(fontSize: 13.5)),
               trailing: current ? const Icon(Icons.play_arrow, size: 20) : null,
               selected: current,
